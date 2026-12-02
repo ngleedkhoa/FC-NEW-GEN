@@ -1,0 +1,40 @@
+# FC NEW GEN – Đưa lên GitHub và Vercel
+
+## Bước 1 – Đưa code lên GitHub
+1. Giải nén file zip trên máy (sẽ ra các file: `api`, `src`, `package.json`, `index.html`, ...).
+2. Vào https://github.com/new → đặt tên repo (vd `fc-new-gen`) → **Create repository**.
+3. Ở trang repo mới, bấm **uploading an existing file**.
+4. Mở thư mục đã giải nén, **chọn tất cả file và thư mục bên trong** (không phải file zip) rồi kéo thả vào GitHub.
+   Phải thấy `package.json` ngay ở ngoài cùng của repo.
+5. Bấm **Commit changes**.
+
+## Bước 2 – Tạo project trên Vercel
+1. Vào https://vercel.com/new → đăng nhập bằng GitHub → **Import** repo vừa tạo.
+2. Framework Preset: **Vite** (tự nhận). Bấm **Deploy**.
+
+## Bước 3 – Tạo database (để lưu trận đấu, cầu thủ, bình luận)
+1. Trong project Vercel → tab **Storage** → **Create Database** → chọn **Upstash → Redis** (gói Free).
+2. Gắn vào project, tích cả 3 môi trường (Production, Preview, Development) → **Connect**.
+
+## Bước 4 – Đặt mật khẩu admin
+1. **Settings → Environment Variables** → thêm:
+   - `ADMIN_PASSWORD` = mật khẩu admin do bạn tự đặt
+   - (tuỳ chọn) `SESSION_SECRET` = một chuỗi bí mật bất kỳ
+2. Tích cả 3 môi trường → **Save**.
+
+## Bước 5 – Redeploy (bắt buộc)
+Tab **Deployments** → dấu **⋯** ở bản trên cùng → **Redeploy**. Chờ trạng thái **Ready**.
+
+## Bước 6 – Kiểm tra và dùng
+- Mở `https://<link-của-bạn>/api/health` → phải thấy `"redis":true,"adminPasswordSet":true`.
+- Trang admin: `https://<link-của-bạn>/#/admin` (nhập `ADMIN_PASSWORD`).
+- Vào admin: thêm cầu thủ → thêm trận → cầu thủ đăng nhập ở mục **Cá Nhân**.
+
+## Quy ước tài khoản cầu thủ
+Username = họ tên viết liền không dấu (Phan Thiên Ân → `phanthienan`), mật khẩu mặc định `fcnewgen123`. Cầu thủ tự đổi được trong mục Cá Nhân.
+
+## Chạy thử trên máy (không bắt buộc)
+```
+npm install
+npm run dev     # http://localhost:3000, admin: #/admin, mật khẩu local: fcnewgenadmin
+```

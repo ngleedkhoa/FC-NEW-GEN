@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --color-night: #090726;
+  --color-panel: #130f3d;
+  --color-panel-2: #1b1553;
+  --color-line: rgba(167, 139, 250, 0.18);
+  --color-violet: #8b5cf6;
+  --color-royal: #4f6bff;
+  --color-mist: #b9b4e6;
+}
+
+html { background: var(--color-night); color-scheme: dark; }
+body {
+  font-family: var(--font-sans);
+  color: #ece9ff;
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 520px at 85% -8%, rgba(124, 58, 237, 0.42), transparent 62%),
+    radial-gradient(800px 600px at -10% 18%, rgba(37, 99, 235, 0.28), transparent 60%),
+    radial-gradient(700px 500px at 50% 112%, rgba(109, 40, 217, 0.32), transparent 60%),
+    var(--color-night);
+  background-attachment: fixed;
+}
+/* họa tiết sao nhẹ kiểu UCL */
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .5; z-index: 0;
+  background-image:
+    radial-gradient(1.2px 1.2px at 12% 22%, #c4b5fd 50%, transparent 51%),
+    radial-gradient(1px 1px at 38% 64%, #93c5fd 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 71% 31%, #ddd6fe 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 78%, #a5b4fc 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 56% 12%, #c4b5fd 50%, transparent 51%);
+  background-size: 420px 420px;
+}
+#root { position: relative; z-index: 1; }
+
+.panel { background: linear-gradient(180deg, rgba(27, 21, 83, .78), rgba(15, 11, 52, .86)); border: 1px solid var(--color-line); border-radius: 1.25rem; backdrop-filter: blur(6px); }
+.lift { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.lift:hover { transform: translateY(-2px); border-color: rgba(167, 139, 250, .5); box-shadow: 0 18px 40px -18px rgba(124, 58, 237, .55); }
+.score { font-family: var(--font-display); font-weight: 800; letter-spacing: .02em; text-shadow: 0 0 28px rgba(139, 92, 246, .75); }
+.eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #a78bfa; }
+.h-display { font-family: var(--font-display); font-weight: 800; letter-spacing: .01em; text-transform: uppercase; line-height: 1; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; padding: .6rem 1.1rem; border-radius: .8rem; font-weight: 600; font-size: .875rem; cursor: pointer; transition: transform .15s, filter .2s, background .2s, border-color .2s; }
+.btn:active { transform: scale(.97); }
+.btn-primary { background: linear-gradient(135deg, #7c3aed, #5b3df5 60%, #3b6bff); color: #fff; box-shadow: 0 10px 24px -10px rgba(124, 58, 237, .9); }
+.btn-primary:hover { filter: brightness(1.12); }
+.btn-ghost { background: rgba(139, 92, 246, .1); border: 1px solid var(--color-line); color: #d9d4ff; }
+.btn-ghost:hover { background: rgba(139, 92, 246, .22); border-color: rgba(167, 139, 250, .5); }
+.btn-danger { background: rgba(244, 63, 94, .12); border: 1px solid rgba(244, 63, 94, .35); color: #fda4af; }
+.btn-danger:hover { background: rgba(244, 63, 94, .24); }
+.field { width: 100%; background: rgba(9, 7, 38, .7); border: 1px solid var(--color-line); border-radius: .75rem; padding: .6rem .85rem; color: #fff; font-size: .9rem; outline: none; transition: border-color .2s, box-shadow .2s; }
+.field:focus { border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139, 92, 246, .25); }
+select.field { appearance: auto; }
+.label { display: block; font-size: .72rem; font-weight: 600; color: var(--color-mist); margin-bottom: .3rem; letter-spacing: .04em; }
+
+@keyframes enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+[data-enter] { animation: enter .7s cubic-bezier(.2, .7, .2, 1) both; }
+[data-enter="2"] { animation-delay: .12s; }
+[data-enter="3"] { animation-delay: .24s; }
+@media (prefers-reduced-motion: reduce) { [data-enter] { animation: none; } .lift, .btn { transition: none; } }
+
+.scroll-x { overflow-x: auto; scrollbar-width: thin; scrollbar-color: #4c1d95 transparent; }
