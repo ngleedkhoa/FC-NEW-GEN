@@ -5,5 +5,5 @@
     "jsx": "react-jsx", "strict": true, "skipLibCheck": true, "noEmit": true,
     "isolatedModules": true, "allowImportingTsExtensions": true
   },
-  "include": ["src", "api", "local-server.ts"]
+  "include": ["src", "api", "vite.config.ts"]
 }

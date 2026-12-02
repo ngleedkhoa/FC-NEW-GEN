@@ -8,7 +8,7 @@ export type Match = {
   goals: Goal[];
 };
 export type Comment = { id: string; matchId: string; playerId: string; text: string; at: number };
-export type Data = { players: Player[]; matches: Match[]; comments: Comment[]; logoVer: number; me: Player | null };
+export type Data = { players: Player[]; matches: Match[]; comments: Comment[]; logoVer: number; isAdmin: boolean; me: Player | null };
 
 const TK = 'fcng_token';
 const AK = 'fcng_admin';
@@ -25,7 +25,7 @@ export async function call<T = any>(path: string, method = 'GET', body?: unknown
   const t = admin ? adminToken() : playerToken();
   const res = await fetch('/api/' + path, {
     method,
-    headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: `Bearer ${t}` } : {}) },
+    headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: `Bearer ${t}` } : {}), ...(adminToken() ? { 'X-Admin': adminToken()! } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const j = await res.json().catch(() => ({}));
@@ -33,13 +33,13 @@ export async function call<T = any>(path: string, method = 'GET', body?: unknown
   return j as T;
 }
 
-export function useData(admin: boolean) {
+export function useData() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
-  const reload = useCallback(async () => {
-    try { setData(await call<Data>('data', 'GET', undefined, admin)); setError(''); }
-    catch (e: any) { setError(e.message); }
-  }, [admin]);
+  const reload = useCallback(async (): Promise<Data | null> => {
+    try { const d = await call<Data>('data'); setData(d); setError(''); return d; }
+    catch (e: any) { setError(e.message); return null; }
+  }, []);
   useEffect(() => { reload(); const i = setInterval(reload, 30000); return () => clearInterval(i); }, [reload]);
   return { data, error, reload };
 }

@@ -27,7 +27,7 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
     return (
       <section className="max-w-md mx-auto">
         <PageTitle eyebrow="Dành cho cầu thủ" title="Đăng Nhập" />
-        <div data-enter="2" className="panel p-6 space-y-4">
+        <div className="panel p-6 space-y-4">
           <div><label className="label">Tên đăng nhập</label><input className="field" autoCapitalize="none" value={u} onChange={e => setU(e.target.value)} placeholder="vd: phanthienan" /></div>
           <div><label className="label">Mật khẩu</label><input className="field" type="password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && login()} /></div>
           {msg && <p className="text-sm text-rose-300">{msg.t}</p>}
@@ -42,7 +42,7 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
   return (
     <section className="max-w-2xl mx-auto">
       <PageTitle eyebrow="Trang cá nhân" title={me.name} right={<button className="btn btn-ghost" onClick={() => { setPlayerToken(null); reload(); }}><LogOut size={15} />Đăng xuất</button>} />
-      <div data-enter="2" className="panel p-6 flex flex-wrap items-center gap-6">
+      <div className="panel p-6 flex flex-wrap items-center gap-6">
         <Avatar p={me} size={96} />
         <div className="flex-1 min-w-[200px]">
           <div className="grid grid-cols-3 gap-3 text-center mb-4">
@@ -51,7 +51,7 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
           <ImagePicker label="Tải ảnh đại diện từ máy" onPick={async d => { try { await call('me/avatar', 'POST', { dataUrl: d }); reload(); } catch (e: any) { setMsg({ ok: false, t: e.message }); } }} />
         </div>
       </div>
-      <div data-enter="3" className="panel p-6 mt-4 space-y-4">
+      <div className="panel p-6 mt-4 space-y-4">
         <div className="eyebrow">Đổi tên đăng nhập / mật khẩu</div>
         <div className="grid sm:grid-cols-2 gap-4">
           <div><label className="label">Tên đăng nhập</label><input className="field" autoCapitalize="none" value={nu ?? me.username ?? ''} onChange={e => setNu(e.target.value)} /></div>

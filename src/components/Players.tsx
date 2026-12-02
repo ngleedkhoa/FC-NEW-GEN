@@ -25,15 +25,15 @@ export function Players({ data }: { data: Data }) {
   return (
     <section>
       <PageTitle eyebrow="Thống kê cá nhân" title="Cầu Thủ" />
-      <div data-enter="2" className="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <Seg value={type} onChange={setType} options={[{ id: 'all', label: 'Tất Cả' }, { id: 'noibo', label: 'Nội Bộ' }, { id: 'keo', label: 'Kèo' }]} />
         <DateFilter from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} />
       </div>
       {data.players.length === 0 ? <Empty>Chưa có cầu thủ nào. Admin sẽ thêm cầu thủ sớm!</Empty> : (
         <>
-          <div data-enter="3" className="grid sm:grid-cols-3 gap-3 mb-5">
+          <div className="grid sm:grid-cols-3 gap-4 mb-6">
             {cards.map(c => (
-              <div key={c.t} className="panel lift p-4 flex items-center gap-3.5">
+              <div key={c.t} className="block3d p-4 flex items-center gap-3.5">
                 <div className="relative">
                   <Avatar p={c.r?.p} size={52} />
                   {c.r && c.r[c.k] > 0 && <Crown size={15} className="absolute -top-2 -right-1 text-amber-300 fill-amber-300/30" />}

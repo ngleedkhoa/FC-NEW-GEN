@@ -1,38 +1,45 @@
 import { useState } from 'react';
 import { KeyRound, Pencil, Plus, Trash2, X, LogOut } from 'lucide-react';
-import { adminToken, call, fmtDate, score, setAdminToken, sortMatches, today, type Data, type Goal, type Match } from '../lib';
+import { call, fmtDate, score, setAdminToken, sortMatches, today, type Data, type Goal, type Match } from '../lib';
 import { Avatar, Crest, Empty, ImagePicker, Modal, PageTitle, Seg } from './ui';
 
-export function Admin({ data, reload }: { data: Data; reload: () => void }) {
+export function Admin({ data, reload }: { data: Data; reload: () => Promise<Data | null> }) {
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<'matches' | 'players' | 'logo'>('matches');
-  const [authed, setAuthed] = useState(!!adminToken());
 
-  if (!authed) {
+  const go = async () => {
+    setBusy(true); setErr('');
+    try {
+      const r = await call<{ token: string }>('admin/login', 'POST', { password: pw });
+      setAdminToken(r.token);
+      const d = await reload();
+      if (!d?.isAdmin) { setAdminToken(null); setErr('Mật khẩu đúng nhưng máy chủ chưa xác nhận phiên. Kiểm tra biến SESSION_SECRET / ADMIN_PASSWORD rồi Redeploy.'); }
+      setPw('');
+    } catch (e: any) { setErr(e.message); }
+    setBusy(false);
+  };
+
+  if (!data.isAdmin) {
     return (
       <section className="max-w-md mx-auto">
         <PageTitle eyebrow="Khu vực quản trị" title="Admin" />
-        <div data-enter="2" className="panel p-6 space-y-4">
-          <div><label className="label">Mật khẩu admin</label><input className="field" type="password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && go()} /></div>
+        <div className="panel p-6 space-y-4">
+          <div><label className="label">Mật khẩu admin</label><input className="field" type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && go()} /></div>
           {err && <p className="text-sm text-rose-300">{err}</p>}
-          <button className="btn btn-primary w-full" onClick={go}>Vào trang quản trị</button>
+          <button className="btn btn-primary w-full" disabled={busy} onClick={go}>{busy ? 'Đang kiểm tra…' : 'Vào trang quản trị'}</button>
         </div>
       </section>
     );
   }
-  async function go() {
-    try { const r = await call<{ token: string }>('admin/login', 'POST', { password: pw }); setAdminToken(r.token); setAuthed(true); location.reload(); }
-    catch (e: any) { setErr(e.message); }
-  }
-  if (data.players.length && data.players[0].username === undefined) { setAdminToken(null); setAuthed(false); }
 
   return (
     <section>
       <PageTitle eyebrow="Khu vực quản trị" title="Admin" right={
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Seg value={tab} onChange={setTab} options={[{ id: 'matches', label: 'Trận đấu' }, { id: 'players', label: 'Cầu thủ' }, { id: 'logo', label: 'Logo CLB' }]} />
-          <button className="btn btn-ghost" onClick={() => { setAdminToken(null); location.hash = '#/matches'; location.reload(); }}><LogOut size={15} />Thoát</button>
+          <button className="btn btn-ghost" onClick={async () => { setAdminToken(null); await reload(); location.hash = '#/matches'; }}><LogOut size={15} />Thoát</button>
         </div>} />
       {tab === 'matches' && <MatchesAdmin data={data} reload={reload} />}
       {tab === 'players' && <PlayersAdmin data={data} reload={reload} />}
@@ -70,9 +77,9 @@ function PlayersAdmin({ data, reload }: { data: Data; reload: () => void }) {
             <div key={p.id} className="flex items-center gap-3 px-4 py-3">
               <Avatar p={p} size={38} />
               <div className="flex-1 min-w-0"><div className="font-semibold truncate">{p.name}</div><div className="text-xs text-mist">@{p.username}</div></div>
-              <button className="btn btn-ghost !px-2.5" title="Đổi tên" onClick={() => { const n = prompt('Tên mới', p.name); if (n) run(() => call(`admin/players/${p.id}`, 'PUT', { name: n }, true)); }}><Pencil size={15} /></button>
-              <button className="btn btn-ghost !px-2.5" title="Đặt lại mật khẩu về mặc định" onClick={() => confirm(`Đặt lại mật khẩu của ${p.name} về fcnewgen123?`) && run(() => call(`admin/players/${p.id}/reset`, 'POST', {}, true), 'Đã đặt lại mật khẩu')}><KeyRound size={15} /></button>
-              <button className="btn btn-danger !px-2.5" title="Xóa" onClick={() => confirm(`Xóa cầu thủ ${p.name}?`) && run(() => call(`admin/players/${p.id}`, 'DELETE', undefined, true))}><Trash2 size={15} /></button>
+              <button className="btn btn-ghost !px-3" title="Đổi tên" onClick={() => { const n = prompt('Tên mới', p.name); if (n) run(() => call(`admin/players/${p.id}`, 'PUT', { name: n }, true)); }}><Pencil size={15} /></button>
+              <button className="btn btn-ghost !px-3" title="Đặt lại mật khẩu về mặc định" onClick={() => confirm(`Đặt lại mật khẩu của ${p.name} về fcnewgen123?`) && run(() => call(`admin/players/${p.id}/reset`, 'POST', {}, true), 'Đã đặt lại mật khẩu')}><KeyRound size={15} /></button>
+              <button className="btn btn-danger !px-3" title="Xóa" onClick={() => confirm(`Xóa cầu thủ ${p.name}?`) && run(() => call(`admin/players/${p.id}`, 'DELETE', undefined, true))}><Trash2 size={15} /></button>
             </div>
           ))}
         </div>
@@ -150,7 +157,7 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
         const on = ids.includes(p.id), other = (side === 'A' ? B : A).includes(p.id);
         return (
           <button key={p.id} type="button" onClick={() => toggle(side, p.id)}
-            className={`flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border text-xs cursor-pointer transition ${on ? 'bg-violet-600/50 border-violet-300/70 text-white' : other ? 'opacity-40 border-line' : 'border-line text-mist hover:text-white hover:border-violet-400/50'}`}>
+            className={`flex items-center gap-1.5 min-h-11 pl-2 pr-3 rounded-full border text-xs cursor-pointer transition ${on ? 'bg-violet-600/50 border-violet-300/70 text-white' : other ? 'opacity-40 border-line' : 'border-line text-mist hover:text-white hover:border-violet-400/50'}`}>
             <Avatar p={p} size={20} />{p.name}
           </button>
         );
@@ -165,19 +172,19 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
     return (
       <div className="space-y-2">
         {list.map((g, i) => (
-          <div key={g.id} className="flex items-center gap-2">
+          <div key={g.id} className="flex flex-wrap items-center gap-2">
             {tracked ? (<>
-              <select className="field !py-1.5" value={g.scorer || ''} onChange={e => setGoal(g.id, { scorer: e.target.value || null, assist: g.assist === e.target.value ? null : g.assist })}>
+              <select className="field !w-auto flex-1 min-w-[8rem]" value={g.scorer || ''} onChange={e => setGoal(g.id, { scorer: e.target.value || null, assist: g.assist === e.target.value ? null : g.assist })}>
                 <option value="">Ghi bàn…</option>{roster.map(id => <option key={id} value={id}>{pl(id)?.name}</option>)}
               </select>
-              <select className="field !py-1.5" value={g.assist || ''} onChange={e => setGoal(g.id, { assist: e.target.value || null })}>
+              <select className="field !w-auto flex-1 min-w-[8rem]" value={g.assist || ''} onChange={e => setGoal(g.id, { assist: e.target.value || null })}>
                 <option value="">Kiến tạo: không</option>{roster.filter(id => id !== g.scorer).map(id => <option key={id} value={id}>{pl(id)?.name}</option>)}
               </select>
             </>) : <div className="field !py-1.5 text-mist">Bàn thắng #{i + 1} của {nameB || 'đối thủ'}</div>}
-            <button type="button" className="p-1.5 text-rose-300 hover:bg-rose-500/15 rounded-lg cursor-pointer" aria-label="Xóa bàn" onClick={() => setGoals(gs => gs.filter(x => x.id !== g.id))}><X size={16} /></button>
+            <button type="button" className="w-11 h-11 grid place-items-center text-rose-300 hover:bg-rose-500/15 rounded-lg cursor-pointer" aria-label="Xóa bàn" onClick={() => setGoals(gs => gs.filter(x => x.id !== g.id))}><X size={16} /></button>
           </div>
         ))}
-        <button type="button" className="btn btn-ghost !py-1.5 !text-xs" onClick={() => setGoals(gs => [...gs, { id: uid(), side, scorer: null, assist: null }])}><Plus size={14} />{tracked ? 'Thêm bàn thắng' : 'Thêm bàn của đối thủ'}</button>
+        <button type="button" className="btn btn-ghost !text-xs" onClick={() => setGoals(gs => [...gs, { id: uid(), side, scorer: null, assist: null }])}><Plus size={14} />{tracked ? 'Thêm bàn thắng' : 'Thêm bàn của đối thủ'}</button>
       </div>
     );
   };

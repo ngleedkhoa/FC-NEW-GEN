@@ -36,5 +36,15 @@ Username = họ tên viết liền không dấu (Phan Thiên Ân → `phanthiena
 ## Chạy thử trên máy (không bắt buộc)
 ```
 npm install
-npm run dev     # http://localhost:3000, admin: #/admin, mật khẩu local: fcnewgenadmin
+npm run dev     # http://localhost:5173, admin: #/admin, mật khẩu local: fcnewgenadmin
 ```
+
+## Cập nhật lên bản mới
+Nếu repo đã có bản cũ: giải nén zip mới, xóa hết file cũ trong repo rồi upload file mới (hoặc kéo thả đè lên). Vercel tự deploy lại, **không cần đổi biến môi trường hay Redis**, dữ liệu cũ vẫn còn.
+
+## Về cảnh báo trong Build Logs
+- `Unknown env config "cache-dir"` do chính Vercel gắn, không phải lỗi của dự án, có thể bỏ qua.
+- Cảnh báo `esbuild … install-scripts` đã được loại bỏ ở bản này (bỏ thư viện tsx/express không cần thiết).
+
+## Về giao diện (taste-skill)
+Thư mục `public/assets` chứa hai phần lấy từ bộ taste-skill: hiệu ứng quả cầu sáng (`effects`) ở khung đầu trang và bộ đếm số (`moments/counter-rolls`). Nếu hai phần này không tải được, trang vẫn hiển thị bình thường với nền CSS và số tĩnh.

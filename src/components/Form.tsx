@@ -25,10 +25,10 @@ export function Form({ data }: { data: Data }) {
   return (
     <section>
       <PageTitle eyebrow="FC NEW GEN · các trận đá kèo" title="Phong Độ Đội" />
-      <div data-enter="2" className="mb-5"><DateFilter from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} /></div>
+      <div className="mb-5"><DateFilter from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} /></div>
       {f.p === 0 ? <Empty>Chưa có trận kèo nào trong khoảng thời gian này.</Empty> : (
         <div className="space-y-4">
-          <div data-enter="3" className="panel p-5 sm:p-7 relative overflow-hidden">
+          <div className="panel p-5 sm:p-7 relative overflow-hidden">
             <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-violet-600/25 blur-3xl" />
             <div className="relative flex flex-wrap items-center justify-between gap-5">
               <div>
@@ -36,7 +36,7 @@ export function Form({ data }: { data: Data }) {
                 <div className="flex gap-2">
                   {last5.map(x => (
                     <span key={x.m.id} title={`${x.m.teamB.name} ${x.gf}-${x.ga} · ${fmtDate(x.m.date)}`}
-                      className={`w-11 h-11 grid place-items-center rounded-xl border font-display text-2xl font-extrabold transition hover:-translate-y-0.5 ${C[x.r][1]}`}>{C[x.r][0]}</span>
+                      className={`w-11 h-11 grid place-items-center rounded-xl border font-display text-2xl font-extrabold shadow-[0_3px_0_rgba(0,0,0,.5)] transition hover:-translate-y-0.5 ${C[x.r][1]}`}>{C[x.r][0]}</span>
                   ))}
                 </div>
               </div>
@@ -47,8 +47,8 @@ export function Form({ data }: { data: Data }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {stats.map(s => <div key={s.l} className="panel lift px-4 py-3.5"><div className="score text-4xl">{s.v}</div><div className="eyebrow !text-mist !text-[.65rem] mt-1">{s.l}</div></div>)}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-2">
+            {stats.map(s => <div key={s.l} className="block3d px-4 py-3.5"><div className="score text-4xl">{s.v}</div><div className="eyebrow !text-mist !text-[.65rem] mt-1">{s.l}</div></div>)}
           </div>
 
           <div className="grid lg:grid-cols-5 gap-4">

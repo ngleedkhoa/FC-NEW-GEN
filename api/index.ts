@@ -139,11 +139,11 @@ async function route(req: Request): Promise<Response> {
   const db = await loadDB();
 
   if (a === 'data' && method === 'GET') {
-    const isAdmin = auth?.r === 'admin';
+    const isAdmin = auth?.r === 'admin' || verify(req.headers.get('x-admin'))?.r === 'admin';
     const me = auth?.r === 'player' ? db.players.find(p => p.id === auth.id) : null;
     return json({
       players: db.players.map(p => (isAdmin ? { ...pub(p), username: p.username } : pub(p))),
-      matches: db.matches, comments: db.comments, logoVer: db.logoVer,
+      matches: db.matches, comments: db.comments, logoVer: db.logoVer, isAdmin,
       me: me ? { ...pub(me), username: me.username } : null,
     });
   }
