@@ -27,7 +27,7 @@ export function PageTitle({ eyebrow, title, right }: { eyebrow: string; title: s
     <div className="flex flex-wrap items-end justify-between gap-4 pb-5">
       <div>
         <div className="eyebrow">{eyebrow}</div>
-        <h1 className="h-display text-4xl sm:text-5xl mt-1.5 text-white">{title}</h1>
+        <h1 className="h-display text-3xl sm:text-5xl mt-1.5 text-white">{title}</h1>
       </div>
       {right}
     </div>
@@ -36,7 +36,7 @@ export function PageTitle({ eyebrow, title, right }: { eyebrow: string; title: s
 
 export function Seg<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { id: T; label: string }[] }) {
   return (
-    <div className="inline-flex p-1 rounded-xl bg-black/50 border border-line shadow-[inset_0_2px_6px_rgba(0,0,0,.6)]">
+    <div className="inline-flex max-w-full p-1 rounded-xl bg-black/50 border border-line shadow-[inset_0_2px_6px_rgba(0,0,0,.6)]">
       {options.map(o => (
         <button key={o.id} type="button" onClick={() => onChange(o.id)}
           className={`min-h-11 px-4 rounded-lg text-xs font-semibold transition-all duration-300 cursor-pointer touch-manipulation ${value === o.id ? 'bg-gradient-to-b from-violet-500 to-indigo-600 text-white shadow-[0_3px_0_#3b1a9a,0_8px_14px_-4px_rgba(124,58,237,.7)] -translate-y-px' : 'text-mist hover:text-white'}`}>
@@ -58,15 +58,21 @@ export function DateFilter({ from, to, onChange }: { from: string; to: string; o
     { l: 'Năm nay', f: `${now.getFullYear()}-01-01`, t: iso(now) },
   ];
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <CalendarRange size={16} className="text-violet-300" />
-      {presets.map(p => (
-        <button key={p.l} type="button" onClick={() => onChange(p.f, p.t)}
-          className={`min-h-11 px-3 rounded-lg text-xs font-semibold border cursor-pointer transition ${from === p.f && to === p.t ? 'bg-violet-600/40 border-violet-400/60 text-white' : 'border-line text-mist hover:text-white hover:border-violet-400/40'}`}>{p.l}</button>
-      ))}
-      <input type="date" aria-label="Từ ngày" value={from} onChange={e => onChange(e.target.value, to)} className="field !w-auto !text-xs" />
-      <span className="text-mist text-xs">→</span>
-      <input type="date" aria-label="Đến ngày" value={to} onChange={e => onChange(from, e.target.value)} className="field !w-auto !text-xs" />
+    <div className="space-y-2 min-w-0">
+      <div className="scroll-x -mx-1 px-1 pb-1">
+        <div className="flex gap-2 w-max">
+          {presets.map(p => (
+            <button key={p.l} type="button" onClick={() => onChange(p.f, p.t)}
+              className={`min-h-11 px-3.5 rounded-lg text-xs font-semibold border cursor-pointer transition whitespace-nowrap ${from === p.f && to === p.t ? 'bg-violet-600/40 border-violet-400/60 text-white' : 'border-line text-mist hover:text-white hover:border-violet-400/40'}`}>{p.l}</button>
+          ))}
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <CalendarRange size={16} className="text-violet-300 shrink-0" aria-hidden />
+        <input type="date" aria-label="Từ ngày" value={from} onChange={e => onChange(e.target.value, to)} className="field min-w-0 flex-1 !text-xs" />
+        <span className="text-mist text-xs" aria-hidden>→</span>
+        <input type="date" aria-label="Đến ngày" value={to} onChange={e => onChange(from, e.target.value)} className="field min-w-0 flex-1 !text-xs" />
+      </div>
     </div>
   );
 }
@@ -75,7 +81,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o; }; }, []);
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/80 modal-bg" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <div className={`panel panel-solid modal-in w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} max-h-[92dvh] overflow-y-auto overscroll-contain !rounded-b-none sm:!rounded-b-[1.25rem] pb-[env(safe-area-inset-bottom)]`}>
+      <div data-noswipe className={`panel panel-solid modal-in w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} max-h-[92dvh] overflow-y-auto overscroll-contain !rounded-b-none sm:!rounded-b-[1.25rem] pb-[env(safe-area-inset-bottom)]`}>
         <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-3.5 border-b border-line bg-[#120d3d]">
           <h2 className="h-display text-2xl">{title}</h2>
           <button onClick={onClose} aria-label="Đóng" className="w-11 h-11 grid place-items-center rounded-lg hover:bg-white/10 active:scale-95 transition cursor-pointer"><X size={18} /></button>

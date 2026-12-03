@@ -16,15 +16,16 @@ export function Form({ data }: { data: Data }) {
   const last5 = f.res.slice(-5);
   const pts = last5.reduce((n, x) => n + (x.r === 'W' ? 3 : x.r === 'D' ? 1 : 0), 0);
 
+  const gd = f.gf - f.ga;
   const stats = [
-    { l: 'Số trận kèo', v: f.p }, { l: 'Thắng', v: f.w }, { l: 'Hòa', v: f.d }, { l: 'Thua', v: f.l },
-    { l: 'Bàn thắng', v: f.gf }, { l: 'Bàn thua', v: f.ga }, { l: 'Hiệu số', v: (f.gf - f.ga > 0 ? '+' : '') + (f.gf - f.ga) }, { l: 'Tỉ lệ thắng', v: f.rate + '%' },
+    { l: 'Số trận', v: f.p }, { l: 'Số trận thắng', v: f.w }, { l: 'Số bàn ghi được', v: f.gf },
+    { l: 'Số bàn thua', v: f.ga }, { l: 'Hiệu số', v: (gd > 0 ? '+' : '') + gd }, { l: 'Tỉ lệ thắng', v: f.rate + '%' },
   ];
   const maxGd = Math.max(1, ...f.res.map(x => Math.abs(x.gf - x.ga)));
 
   return (
     <section>
-      <PageTitle eyebrow="FC NEW GEN · các trận đá kèo" title="Phong Độ Đội" />
+      <PageTitle eyebrow="FC New Gen · các trận đá kèo" title="Phong độ đội" />
       <div className="mb-5"><DateFilter from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} /></div>
       {f.p === 0 ? <Empty>Chưa có trận kèo nào trong khoảng thời gian này.</Empty> : (
         <div className="space-y-4">
@@ -47,9 +48,9 @@ export function Form({ data }: { data: Data }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-2">
-            {stats.map(s => <div key={s.l} className="block3d px-4 py-3.5"><div className="score text-4xl">{s.v}</div><div className="eyebrow !text-mist !text-[.65rem] mt-1">{s.l}</div></div>)}
-          </div>
+          <div><div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pb-2">
+            {stats.map(s => <div key={s.l} className="block3d px-4 py-4"><div className="score text-5xl">{s.v}</div><div className="text-sm font-semibold text-violet-100/90 mt-2">{s.l}</div></div>)}
+          </div><p className="text-xs text-mist mt-2">Trong đó hòa {f.d} trận, thua {f.l} trận.</p></div>
 
           <div className="grid lg:grid-cols-5 gap-4">
             <div className="panel p-5 lg:col-span-3">

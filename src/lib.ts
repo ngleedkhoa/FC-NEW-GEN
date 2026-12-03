@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
-export type Player = { id: string; name: string; avatarVer: number; username?: string };
+export type Player = { id: string; name: string; avatarVer: number; username?: string; positions?: string[] };
+export const POSITIONS = ['GK', 'CB', 'RB', 'LB', 'CM', 'CDM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST', 'CF'];
+export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
 export type Goal = { id: string; side: 'A' | 'B'; scorer: string | null; assist: string | null };
 export type Match = {
   id: string; type: 'noibo' | 'keo'; date: string; createdAt: number;
@@ -92,4 +94,29 @@ export function clubForm(matches: Match[]) {
   let unbeaten = 0;
   for (let i = res.length - 1; i >= 0 && res[i].r !== 'L'; i--) unbeaten++;
   return { res, p: res.length, w, d, l, gf, ga, streak, unbeaten, rate: res.length ? Math.round((w / res.length) * 100) : 0 };
+}
+
+/** Vuốt ngang để đổi mục (bỏ qua khi vuốt trong bảng cuộn ngang, ô nhập, hộp thoại). dir: +1 = mục kế, -1 = mục trước */
+export function useSwipe(ref: RefObject<HTMLElement | null>, onSwipe: (dir: 1 | -1) => void, enabled = true) {
+  const cb = useRef(onSwipe);
+  cb.current = onSwipe;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !enabled) return;
+    let x = 0, y = 0, t = 0, ok = false;
+    const start = (e: TouchEvent) => {
+      const tg = e.target as HTMLElement;
+      ok = e.touches.length === 1 && !tg.closest('.scroll-x, input, textarea, select, [data-noswipe]');
+      x = e.touches[0].clientX; y = e.touches[0].clientY; t = Date.now();
+    };
+    const end = (e: TouchEvent) => {
+      if (!ok) return;
+      ok = false;
+      const c = e.changedTouches[0], dx = c.clientX - x, dy = c.clientY - y;
+      if (Date.now() - t < 700 && Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.6) cb.current(dx < 0 ? 1 : -1);
+    };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchend', end, { passive: true });
+    return () => { el.removeEventListener('touchstart', start); el.removeEventListener('touchend', end); };
+  }, [ref, enabled]);
 }

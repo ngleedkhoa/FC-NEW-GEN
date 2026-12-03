@@ -39,7 +39,7 @@ function Latest({ m, data }: { m?: Match; data: Data }) {
     return (
       <div className="vis-card block3d p-5 text-center">
         <div className="mx-auto w-16 h-16"><Crest own logoVer={data.logoVer} size={64} /></div>
-        <p className="h-display text-2xl mt-3">Chưa có trận nào</p>
+        <p className="font-bold text-xl mt-3">Chưa có trận nào</p>
         <p className="text-sm text-mist mt-1">Kết quả hiện ở đây ngay sau trận đầu tiên.</p>
       </div>
     );
@@ -48,7 +48,7 @@ function Latest({ m, data }: { m?: Match; data: Data }) {
   return (
     <div className="vis-card block3d p-4">
       <div className="flex items-center justify-between text-[.7rem] font-bold tracking-wider mb-3">
-        <span className="text-violet-200">{m.type === 'keo' ? 'KÈO' : 'NỘI BỘ'} · TRẬN GẦN NHẤT</span><span className="text-mist">{fmtDate(m.date)}</span>
+        <span className="text-violet-200">{m.type === 'keo' ? 'Kèo' : 'Nội bộ'} · trận gần nhất</span><span className="text-mist">{fmtDate(m.date)}</span>
       </div>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         {(['A', 'B'] as const).map((side, i) => {
@@ -56,7 +56,7 @@ function Latest({ m, data }: { m?: Match; data: Data }) {
           const badge = (
             <div key={side} className="flex flex-col items-center gap-1.5 min-w-0 text-center">
               <div className="w-11 h-11 [&>*]:w-full! [&>*]:h-full!"><Crest own={own(side)} logoVer={data.logoVer} size={44} /></div>
-              <span className="h-display text-base break-words max-w-full">{t.name}</span>
+              <span className="font-bold text-sm leading-snug break-words max-w-full">{t.name}</span>
             </div>
           );
           return i === 0 ? [badge, <div key="s" className="scoreboard flex items-center gap-2"><span className="score text-4xl">{s.a}</span><span className="text-violet-300/60 font-bold">:</span><span className="score text-4xl">{s.b}</span></div>] : badge;
@@ -76,7 +76,7 @@ export function Hero({ data, last }: { data: Data; last?: Match }) {
     <section className="hero" aria-labelledby="hero-h">
       <div>
         <div className="eyebrow mb-3" style={{ animation: 'fadeup .52s var(--ease-enter) backwards' }}>FC New Gen · đá kèo và nội bộ</div>
-        <h1 id="hero-h" className="h-display text-[2.8rem] sm:text-7xl text-white">
+        <h1 id="hero-h" className="h-display text-[clamp(2rem,9.2vw,4.4rem)] text-white">
           <span className="ln"><span>Kết quả các trận</span></span>
           <span className="ln"><span>đá kèo của</span></span>
           <span className="ln"><span className="text-grad">FC New Gen</span></span>
@@ -104,7 +104,7 @@ function RollRow({ figures, host }: { figures: [string, number][]; host: React.R
       {figures.map(([l, v]) => (
         <div key={l} className="block3d px-3 py-3.5 text-center">
           <p className="t-stat" data-count>{v}</p>
-          <p className="text-[.66rem] font-bold tracking-[.14em] uppercase text-violet-200/85 mt-1.5">{l}</p>
+          <p className="text-xs font-semibold text-violet-100/90 mt-1.5">{l}</p>
         </div>
       ))}
     </div>

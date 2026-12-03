@@ -13,7 +13,8 @@ const ON_VERCEL = !!process.env.VERCEL;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || (ON_VERCEL ? '' : 'fcnewgenadmin');
 const SECRET = process.env.SESSION_SECRET || ADMIN_PASSWORD || 'fcng-dev-secret';
 
-type Player = { id: string; name: string; username: string; salt: string; hash: string; avatarVer: number };
+type Player = { id: string; name: string; username: string; salt: string; hash: string; avatarVer: number; positions?: string[] };
+const POSITIONS = ['GK', 'CB', 'RB', 'LB', 'CM', 'CDM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST', 'CF'];
 type Goal = { id: string; side: 'A' | 'B'; scorer: string | null; assist: string | null };
 type Match = {
   id: string; type: 'noibo' | 'keo'; date: string; createdAt: number;
@@ -104,7 +105,7 @@ function cleanMatch(input: any, db: DB, id: string, createdAt: number): Match {
 /* ---------- Xử lý yêu cầu ---------- */
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
-const pub = (p: Player) => ({ id: p.id, name: p.name, avatarVer: p.avatarVer });
+const pub = (p: Player) => ({ id: p.id, name: p.name, avatarVer: p.avatarVer, positions: p.positions || [] });
 
 async function route(req: Request): Promise<Response> {
   const url = new URL(req.url);
@@ -164,6 +165,13 @@ async function route(req: Request): Promise<Response> {
         if (String(body.newPassword).length < 4) throw bad('Mật khẩu mới tối thiểu 4 ký tự');
         Object.assign(me, newCred(String(body.newPassword)));
       }
+      await saveDB(db);
+      return json({ me: { ...pub(me), username: me.username } });
+    }
+    if (b === 'positions' && method === 'POST') {
+      const list = [...new Set<string>(Array.isArray(body.positions) ? body.positions : [])].filter(x => POSITIONS.includes(x));
+      if (list.length > 3) throw bad('Chọn tối đa 3 vị trí');
+      me.positions = list;
       await saveDB(db);
       return json({ me: { ...pub(me), username: me.username } });
     }

@@ -13,7 +13,7 @@
 :root { --ease: cubic-bezier(.2, .8, .2, 1); --ease-enter: cubic-bezier(.22, 1, .36, 1); --r-ctl: .75rem; --r-card: 1.25rem; }
 
 html { background: #04040b; color-scheme: dark; -webkit-text-size-adjust: 100%; }
-body { font-family: var(--font-sans); color: #f1efff; min-height: 100dvh; background: #04040b; -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+body { font-family: var(--font-sans); line-height: 1.55; color: #f1efff; min-height: 100dvh; background: #04040b; -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
 #root { position: relative; }
 .wrap { max-width: 64rem; margin-inline: auto; padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
 
@@ -45,8 +45,8 @@ body { font-family: var(--font-sans); color: #f1efff; min-height: 100dvh; backgr
 .score { font-family: var(--font-display); font-weight: 800; letter-spacing: .02em; line-height: 1; text-shadow: 0 0 26px rgba(139, 92, 246, .8), 0 2px 0 rgba(0, 0, 0, .4); }
 .scoreboard { padding: .55rem 1rem; border-radius: var(--r-card); background: linear-gradient(180deg, #0a0726, #1a1058); border: 1px solid rgba(167, 139, 250, .35);
   box-shadow: inset 0 2px 10px rgba(0, 0, 0, .7), 0 3px 0 #2e1a86, 0 6px 0 #1a0f55, 0 14px 22px -6px rgba(0, 0, 0, .8), 0 0 30px -6px rgba(124, 58, 237, .6); }
-.eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #a78bfa; }
-.h-display { font-family: var(--font-display); font-weight: 800; letter-spacing: .01em; text-transform: uppercase; line-height: .98; }
+.eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #a78bfa; line-height: 1.4; }
+.h-display { font-family: var(--font-sans); font-weight: 800; letter-spacing: -.015em; line-height: 1.18; overflow-wrap: anywhere; }
 .text-grad { background: linear-gradient(90deg, #c4b5fd, #818cf8 50%, #60a5fa); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 /* Nút kiểu phím bấm 3D */
@@ -73,6 +73,9 @@ body { font-family: var(--font-sans); color: #f1efff; min-height: 100dvh; backgr
 @keyframes pop { from { opacity: 0; transform: translate3d(0, 24px, 0) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 .page-in { animation: enter .24s var(--ease-enter) backwards; }
+.page-r { animation: slideR .3s var(--ease-enter) backwards; } .page-l { animation: slideL .3s var(--ease-enter) backwards; }
+@keyframes slideR { from { opacity: 0; transform: translate3d(28px, 0, 0); } } @keyframes slideL { from { opacity: 0; transform: translate3d(-28px, 0, 0); } }
+.swipe-area { touch-action: pan-y; }
 .modal-bg { animation: fade .25s ease backwards; }
 .modal-in { animation: pop .4s cubic-bezier(.2, .8, .2, 1) backwards; }
 .collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s cubic-bezier(.2, .8, .2, 1); }
@@ -83,7 +86,7 @@ body { font-family: var(--font-sans); color: #f1efff; min-height: 100dvh; backgr
 /* ===== Hero: vào một lần khi tải (h1 trồi từng dòng, rồi phần còn lại hiện lên) ===== */
 .hero { position: relative; display: grid; gap: 1.5rem; align-items: center; padding: .75rem 0 1.75rem; }
 @media (min-width: 900px) { .hero { grid-template-columns: 1.1fr .9fr; gap: 2.5rem; padding: 1.75rem 0 2.5rem; } }
-.hero h1 .ln { display: block; overflow: hidden; padding-bottom: .08em; }
+.hero h1 .ln { display: block; overflow: hidden; padding: .14em 0 .16em; margin: -.14em 0 -.16em; }
 .hero h1 .ln > span { display: block; animation: rise .7s var(--ease-enter) backwards; }
 .hero h1 .ln:nth-child(2) > span { animation-delay: .08s; } .hero h1 .ln:nth-child(3) > span { animation-delay: .16s; }
 @keyframes rise { from { transform: translate3d(0, 105%, 0); } }

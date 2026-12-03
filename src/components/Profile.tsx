@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LogOut } from 'lucide-react';
-import { call, playerRows, setPlayerToken, type Data } from '../lib';
+import { call, playerRows, POSITIONS, setPlayerToken, type Data } from '../lib';
 import { Avatar, ImagePicker, PageTitle } from './ui';
 
 export function Profile({ data, reload }: { data: Data; reload: () => void }) {
@@ -22,45 +22,66 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
       setCur(''); setNp(''); setNu(null); setMsg({ ok: true, t: 'Đã cập nhật thông tin' }); reload();
     } catch (e: any) { setMsg({ ok: false, t: e.message }); }
   };
+  const togglePos = async (pos: string) => {
+    const cur = me!.positions || [];
+    const next = cur.includes(pos) ? cur.filter(x => x !== pos) : [...cur, pos];
+    if (next.length > 3) { setMsg({ ok: false, t: 'Chọn tối đa 3 vị trí' }); return; }
+    try { await call('me/positions', 'POST', { positions: next }); setMsg(null); reload(); } catch (e: any) { setMsg({ ok: false, t: e.message }); }
+  };
 
   if (!me) {
     return (
       <section className="max-w-md mx-auto">
-        <PageTitle eyebrow="Dành cho cầu thủ" title="Đăng Nhập" />
-        <div className="panel p-6 space-y-4">
-          <div><label className="label">Tên đăng nhập</label><input className="field" autoCapitalize="none" value={u} onChange={e => setU(e.target.value)} placeholder="vd: phanthienan" /></div>
-          <div><label className="label">Mật khẩu</label><input className="field" type="password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && login()} /></div>
+        <PageTitle eyebrow="Dành cho cầu thủ" title="Đăng nhập" />
+        <div className="panel p-5 sm:p-6 space-y-4">
+          <div><label className="label" htmlFor="u">Tên đăng nhập</label><input id="u" className="field" autoCapitalize="none" autoComplete="username" value={u} onChange={e => setU(e.target.value)} /></div>
+          <div><label className="label" htmlFor="p">Mật khẩu</label><input id="p" className="field" type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && login()} /></div>
           {msg && <p className="text-sm text-rose-300">{msg.t}</p>}
           <button className="btn btn-primary w-full" onClick={login}>Đăng nhập</button>
-          <p className="text-xs text-mist">Tên đăng nhập là họ tên viết liền không dấu. Mật khẩu mặc định: <b className="text-violet-200">fcnewgen123</b> — hãy đổi sau khi vào.</p>
         </div>
       </section>
     );
   }
 
   const r = playerRows([me], data.matches)[0];
+  const mine = me.positions || [];
   return (
     <section className="max-w-2xl mx-auto">
       <PageTitle eyebrow="Trang cá nhân" title={me.name} right={<button className="btn btn-ghost" onClick={() => { setPlayerToken(null); reload(); }}><LogOut size={15} />Đăng xuất</button>} />
-      <div className="panel p-6 flex flex-wrap items-center gap-6">
-        <Avatar p={me} size={96} />
+      <div className="panel p-5 sm:p-6 flex flex-wrap items-center gap-5">
+        <Avatar p={me} size={88} />
         <div className="flex-1 min-w-[200px]">
           <div className="grid grid-cols-3 gap-3 text-center mb-4">
-            {[['Trận', r.played], ['Bàn thắng', r.goals], ['Kiến tạo', r.assists]].map(([l, v]) => <div key={l as string}><div className="score text-4xl">{v}</div><div className="eyebrow !text-mist !text-[.62rem]">{l}</div></div>)}
+            {[['Trận', r.played], ['Bàn thắng', r.goals], ['Kiến tạo', r.assists]].map(([l, v]) => <div key={l as string}><div className="score text-4xl">{v}</div><div className="text-xs text-mist mt-1">{l}</div></div>)}
           </div>
           <ImagePicker label="Tải ảnh đại diện từ máy" onPick={async d => { try { await call('me/avatar', 'POST', { dataUrl: d }); reload(); } catch (e: any) { setMsg({ ok: false, t: e.message }); } }} />
         </div>
       </div>
-      <div className="panel p-6 mt-4 space-y-4">
-        <div className="eyebrow">Đổi tên đăng nhập / mật khẩu</div>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div><label className="label">Tên đăng nhập</label><input className="field" autoCapitalize="none" value={nu ?? me.username ?? ''} onChange={e => setNu(e.target.value)} /></div>
-          <div><label className="label">Mật khẩu mới (bỏ trống nếu giữ nguyên)</label><input className="field" type="password" value={np} onChange={e => setNp(e.target.value)} /></div>
+
+      <div className="panel p-5 sm:p-6 mt-4">
+        <div className="eyebrow">Vị trí yêu thích</div>
+        <p className="text-sm text-mist mt-1 mb-4">Chọn tối đa 3 vị trí, bấm lần nữa để bỏ chọn.</p>
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+          {POSITIONS.map(pos => {
+            const on = mine.includes(pos);
+            return (
+              <button key={pos} type="button" aria-pressed={on} onClick={() => togglePos(pos)}
+                className={`min-h-11 rounded-xl border text-sm font-bold cursor-pointer transition-all duration-200 ${on ? 'bg-gradient-to-b from-violet-500 to-indigo-600 border-violet-300/60 text-white shadow-[0_3px_0_#3b1a9a]' : 'border-line text-mist hover:text-white hover:border-violet-400/50'}`}>{pos}</button>
+            );
+          })}
         </div>
-        <div><label className="label">Mật khẩu hiện tại (để xác nhận)</label><input className="field" type="password" value={cur} onChange={e => setCur(e.target.value)} /></div>
-        {msg && <p className={`text-sm ${msg.ok ? 'text-emerald-300' : 'text-rose-300'}`}>{msg.t}</p>}
+      </div>
+
+      <div className="panel p-5 sm:p-6 mt-4 space-y-4">
+        <div className="eyebrow">Đổi tên đăng nhập hoặc mật khẩu</div>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div><label className="label" htmlFor="nu">Tên đăng nhập</label><input id="nu" className="field" autoCapitalize="none" value={nu ?? me.username ?? ''} onChange={e => setNu(e.target.value)} /></div>
+          <div><label className="label" htmlFor="np">Mật khẩu mới (bỏ trống nếu giữ nguyên)</label><input id="np" className="field" type="password" autoComplete="new-password" value={np} onChange={e => setNp(e.target.value)} /></div>
+        </div>
+        <div><label className="label" htmlFor="cp">Mật khẩu hiện tại (để xác nhận)</label><input id="cp" className="field" type="password" autoComplete="current-password" value={cur} onChange={e => setCur(e.target.value)} /></div>
         <button className="btn btn-primary" onClick={save}>Lưu thay đổi</button>
       </div>
+      {msg && <p className={`mt-3 text-sm ${msg.ok ? 'text-emerald-300' : 'text-rose-300'}`} role="status">{msg.t}</p>}
     </section>
   );
 }

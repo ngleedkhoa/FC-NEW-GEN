@@ -1,5 +1,6 @@
+import { useRef } from 'react';
 import { CalendarDays, TrendingUp, UserRound, Users } from 'lucide-react';
-import { useData, useHash } from './lib';
+import { useData, useHash, useSwipe } from './lib';
 import { Avatar, Crest } from './components/ui';
 import { Matches } from './components/Matches';
 import { Players } from './components/Players';
@@ -14,9 +15,21 @@ const NAV = [
   { id: 'profile', label: 'Cá Nhân', short: 'Cá Nhân', icon: UserRound },
 ];
 
+const ORDER = NAV.map(n => n.id);
+
 export default function App() {
   const page = useHash();
   const { data, error, reload } = useData();
+  const main = useRef<HTMLElement>(null);
+  const idx = ORDER.indexOf(page);
+
+  // hướng trượt khi đổi mục (chỉ tính một lần cho mỗi lần đổi trang)
+  const anim = useRef({ page, cls: 'page-in' });
+  if (anim.current.page !== page) {
+    const p = ORDER.indexOf(anim.current.page);
+    anim.current = { page, cls: idx < 0 || p < 0 ? 'page-in' : idx > p ? 'page-r' : 'page-l' };
+  }
+  useSwipe(main, dir => { const n = ORDER[idx + dir]; if (n) location.hash = `#/${n}`; }, idx >= 0);
 
   return (
     <div className="relative min-h-[100dvh]">
@@ -27,7 +40,7 @@ export default function App() {
         <div className="wrap h-16 flex items-center justify-between gap-4">
           <a href="#/matches" aria-label="FC New Gen, trang chủ" className="flex items-center gap-2.5 min-h-11">
             <Crest own logoVer={data?.logoVer || 0} size={38} />
-            <span className="h-display text-2xl text-white">FC <span className="text-grad">New Gen</span></span>
+            <span className="font-extrabold text-xl tracking-tight text-white">FC <span className="text-grad">New Gen</span></span>
           </a>
           <nav className="hidden sm:flex items-center gap-1">
             {NAV.map(n => (
@@ -40,8 +53,8 @@ export default function App() {
         </div>
       </header>
 
-      <main id="main" className="wrap relative z-10 pt-5 pb-8">
-        <div key={page} className="page-in">
+      <main id="main" ref={main} className="wrap swipe-area relative z-10 pt-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:pb-12 min-h-[70dvh]">
+        <div key={page} className={anim.current.cls}>
           {!data ? (
             <div className="py-24 text-center text-mist">{error ? <span className="text-rose-300">{error}</span> : 'Đang tải dữ liệu…'}</div>
           ) : page === 'players' ? <Players data={data} />
@@ -51,10 +64,6 @@ export default function App() {
             : <Matches data={data} reload={reload} isAdmin={data.isAdmin} />}
         </div>
       </main>
-
-      <footer className="wrap relative z-10 text-center text-xs text-mist/60 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:pb-10">
-        © FC NEW GEN · <a href="#/admin" className="inline-flex items-center min-h-11 px-2 hover:text-violet-300 underline-offset-2 hover:underline">Admin</a>
-      </footer>
 
       <nav className="dock sm:hidden" aria-label="Điều hướng">
         {NAV.map(n => (
