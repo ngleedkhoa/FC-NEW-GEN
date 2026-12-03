@@ -49,6 +49,11 @@ Nếu repo đã có bản cũ: giải nén zip mới, xóa hết file cũ trong 
 ## Về giao diện (taste-skill)
 Thư mục `public/assets` chứa hai phần lấy từ bộ taste-skill: hiệu ứng quả cầu sáng (`effects`) ở khung đầu trang và bộ đếm số (`moments/counter-rolls`). Nếu hai phần này không tải được, trang vẫn hiển thị bình thường với nền CSS và số tĩnh.
 
+## Tab Đội Hình
+- Ba chế độ: Tiêu biểu (điểm cao nhất), Ngẫu nhiên (vẫn theo vị trí yêu thích), Đội hình của tuần (thứ Hai đến Chủ nhật, có nút chuyển tuần).
+- Chọn Sân 5 hoặc Sân 7 và sơ đồ; kéo thả cầu thủ trên sân, hoặc chạm để đổi chỗ.
+- "Điểm" là điểm tự động tính từ bàn thắng, kiến tạo, kết quả trận và số bàn thua khi cầu thủ ra sân, không phải AI học máy; cầu thủ ít trận được điều chỉnh để không bị đẩy lên quá cao.
+
 ## Loại trận và ghi bàn
 - **Kèo**: đối thủ là đội ngoài, chỉ ghi tên đội.
 - **Derby**: đối thủ là đội ngoài nhưng có cầu thủ của CLB; bàn của người ngoài ghi chung là "Đối thủ". Trận Derby được tính chung vào Kèo (bộ lọc Kèo, bảng cầu thủ và Phong độ đội), thẻ trận vẫn gắn nhãn Derby.

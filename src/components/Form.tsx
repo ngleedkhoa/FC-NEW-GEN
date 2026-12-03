@@ -25,7 +25,7 @@ export function Form({ data }: { data: Data }) {
 
   return (
     <section>
-      <PageTitle eyebrow="FC New Gen · các trận kèo và derby" title="Phong độ đội" />
+      <PageTitle title="Phong độ đội" />
       <div className="mb-5"><DateFilter from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} /></div>
       {f.p === 0 ? <Empty>Chưa có trận kèo hoặc derby nào trong khoảng thời gian này.</Empty> : (
         <div className="space-y-4">
@@ -37,7 +37,7 @@ export function Form({ data }: { data: Data }) {
                 <div className="flex gap-2">
                   {last5.map(x => (
                     <span key={x.m.id} title={`${x.m.teamB.name} ${x.gf}-${x.ga} · ${fmtDate(x.m.date)}`}
-                      className={`w-11 h-11 grid place-items-center rounded-xl border font-display text-2xl font-extrabold shadow-[0_3px_0_rgba(0,0,0,.5)] transition hover:-translate-y-0.5 ${C[x.r][1]}`}>{C[x.r][0]}</span>
+                      className={`w-11 h-11 grid place-items-center rounded-xl border text-xl font-extrabold shadow-[0_6px_12px_-4px_rgba(0,0,0,.6)] transition hover:-translate-y-0.5 ${C[x.r][1]}`}>{C[x.r][0]}</span>
                   ))}
                 </div>
               </div>
@@ -93,7 +93,7 @@ export function Form({ data }: { data: Data }) {
             <div className="eyebrow px-5 pt-4 pb-2">Kết quả gần đây</div>
             {[...f.res].reverse().slice(0, 8).map(x => (
               <div key={x.m.id} className="flex items-center gap-3 px-5 py-2.5 border-t border-line/60 text-sm hover:bg-violet-500/10 transition">
-                <span className={`w-7 h-7 shrink-0 grid place-items-center rounded-lg border font-display text-lg font-bold ${C[x.r][1]}`}>{C[x.r][0]}</span>
+                <span className={`w-7 h-7 shrink-0 grid place-items-center rounded-lg border text-base font-bold ${C[x.r][1]}`}>{C[x.r][0]}</span>
                 <span className="flex-1 truncate">vs <b>{x.m.teamB.name}</b></span>
                 <span className="score text-2xl">{x.gf} – {x.ga}</span>
                 <span className="text-xs text-mist w-20 text-right">{fmtDate(x.m.date)}</span>

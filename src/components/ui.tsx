@@ -22,13 +22,10 @@ export function Crest({ own, logoVer, size = 64 }: { own: boolean; logoVer: numb
   );
 }
 
-export function PageTitle({ eyebrow, title, right }: { eyebrow: string; title: string; right?: ReactNode }) {
+export function PageTitle({ title, right }: { eyebrow?: string; title: string; right?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 pb-5">
-      <div>
-        <div className="eyebrow">{eyebrow}</div>
-        <h1 className="h-display text-3xl sm:text-5xl mt-1.5 text-white">{title}</h1>
-      </div>
+      <h1 className="font-extrabold text-3xl sm:text-4xl leading-tight tracking-tight text-white">{title}</h1>
       {right}
     </div>
   );

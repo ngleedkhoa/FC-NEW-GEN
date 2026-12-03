@@ -10,7 +10,8 @@ function useOrb(ref: React.RefObject<HTMLDivElement | null>) {
     let dead = false, inst: any;
     (async () => {
       try {
-        const m: any = await import(/* @vite-ignore */ '/assets/effects/fx.js');
+        const url = '/assets/effects/fx.js';
+        const m: any = await import(/* @vite-ignore */ url);
         inst = await m.default.mount(ref.current, 'orb-sphere', { palette: PALETTE, seed: 21 });
         if (dead) inst?.destroy?.();
       } catch { /* giữ nền CSS */ }
@@ -26,7 +27,8 @@ function useRoll(host: React.RefObject<HTMLDivElement | null>) {
     (async () => {
       try {
         (window as any).__momentsManual = true;
-        const m: any = await import(/* @vite-ignore */ '/assets/moments/moments.js');
+        const url = '/assets/moments/moments.js';
+        const m: any = await import(/* @vite-ignore */ url);
         if (!dead && host.current) await m.default.mount(host.current);
       } catch { /* số vẫn hiện nguyên */ }
     })();
@@ -75,11 +77,9 @@ export function Hero({ data, last }: { data: Data; last?: Match }) {
   return (
     <section className="hero" aria-labelledby="hero-h">
       <div>
-        <div className="eyebrow mb-3" style={{ animation: 'fadeup .52s var(--ease-enter) backwards' }}>FC New Gen · đá kèo và nội bộ</div>
-        <h1 id="hero-h" className="h-display text-[clamp(2rem,9.2vw,4.4rem)] text-white">
-          <span className="ln"><span>Kết quả các trận</span></span>
-          <span className="ln"><span>đá kèo của</span></span>
-          <span className="ln"><span className="text-grad">FC New Gen</span></span>
+        <h1 id="hero-h" className="h-display text-[clamp(2rem,9vw,4.2rem)] text-white">
+          <span className="ln"><span>Kết quả và thống kê</span></span>
+          <span className="ln"><span className="text-violet-300">FC New Gen</span></span>
         </h1>
         <div className="hero-after">
           <p className="text-mist mt-5 max-w-md text-base leading-relaxed">Tỉ số, bàn thắng và kiến tạo của từng cầu thủ, cập nhật sau mỗi trận.</p>
@@ -101,11 +101,11 @@ export function Hero({ data, last }: { data: Data; last?: Match }) {
 function RollRow({ figures, host }: { figures: [string, number][]; host: React.RefObject<HTMLDivElement | null> }) {
   useRoll(host);
   return (
-    <div ref={host} data-moment="counter-rolls" className="grid grid-cols-3 gap-3 mt-7 max-w-md">
+    <div ref={host} data-moment="counter-rolls" className="mt-7 flex flex-wrap items-baseline gap-x-8 gap-y-3">
       {figures.map(([l, v]) => (
-        <div key={l} className="block3d px-3 py-3.5 text-center">
+        <div key={l} className="flex items-baseline gap-2">
           <p className="t-stat" data-count>{v}</p>
-          <p className="text-xs font-semibold text-violet-100/90 mt-1.5">{l}</p>
+          <p className="text-sm text-mist">{l}</p>
         </div>
       ))}
     </div>

@@ -37,7 +37,7 @@ export function Admin({ data, reload }: { data: Data; reload: Reload }) {
   if (!data.isAdmin) {
     return (
       <section className="max-w-md mx-auto">
-        <PageTitle eyebrow="Khu vực quản trị" title="Admin" />
+        <PageTitle title="Admin" />
         <div className="panel p-5 sm:p-6 space-y-4">
           <div><label className="label" htmlFor="ap">Mật khẩu admin</label><input id="ap" className="field" type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && login()} /></div>
           {err && <p className="text-sm text-rose-300">{err}</p>}
@@ -49,7 +49,7 @@ export function Admin({ data, reload }: { data: Data; reload: Reload }) {
 
   return (
     <section>
-      <PageTitle eyebrow="Khu vực quản trị" title="Admin" right={
+      <PageTitle title="Admin" right={
         <button className="btn btn-ghost" onClick={async () => { setAdminToken(null); await reload(); location.hash = '#/matches'; }}><LogOut size={15} />Thoát</button>} />
       <div className="mb-5"><Seg full value={tab} onChange={go} options={TABS.map(t => ({ id: t.id, label: t.label + (t.id === 'players' ? ` (${data.players.length})` : t.id === 'matches' ? ` (${data.matches.length})` : '') }))} /></div>
       <p className="text-xs text-mist mb-4 sm:hidden">Vuốt trái hoặc phải để đổi mục.</p>

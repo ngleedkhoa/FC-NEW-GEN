@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { CalendarDays, TrendingUp, UserRound, Users } from 'lucide-react';
+import { CalendarDays, Shirt, TrendingUp, UserRound, Users } from 'lucide-react';
 import { useData, useDragScroll, useHash, useHideOnScroll, useSwipe } from './lib';
 import { Avatar, Crest } from './components/ui';
 import { Matches } from './components/Matches';
@@ -7,11 +7,13 @@ import { Players } from './components/Players';
 import { Form } from './components/Form';
 import { Profile } from './components/Profile';
 import { Admin } from './components/Admin';
+import { Lineup } from './components/Lineup';
 
 const NAV = [
   { id: 'matches', label: 'Trận Đấu', short: 'Trận Đấu', icon: CalendarDays },
   { id: 'players', label: 'Cầu Thủ', short: 'Cầu Thủ', icon: Users },
   { id: 'form', label: 'Phong Độ Đội', short: 'Phong Độ', icon: TrendingUp },
+  { id: 'lineup', label: 'Đội Hình', short: 'Đội Hình', icon: Shirt },
   { id: 'profile', label: 'Cá Nhân', short: 'Cá Nhân', icon: UserRound },
 ];
 
@@ -46,12 +48,12 @@ export default function App() {
         <div className="wrap h-16 flex items-center justify-between gap-4">
           <a href="#/matches" aria-label="FC New Gen, trang chủ" className="flex items-center gap-2.5 min-h-11">
             <span className="logo-hover block"><Crest own logoVer={data?.logoVer || 0} size={38} /></span>
-            <span className="font-extrabold text-xl tracking-tight text-white">FC <span className="text-grad">New Gen</span></span>
+            <span className="font-extrabold text-xl tracking-tight text-white">FC <span className="text-violet-300">New Gen</span></span>
           </a>
           <nav className="hidden sm:flex items-center gap-1">
             {NAV.map(n => (
               <a key={n.id} href={`#/${n.id}`} aria-current={page === n.id ? 'page' : undefined} className={`relative px-3.5 py-3 text-sm font-semibold rounded-lg transition-colors ${page === n.id ? 'text-white' : 'text-mist hover:text-white'}`}>
-                {n.id === 'profile' && data?.me ? <span className="flex items-center gap-2"><Avatar p={data.me} size={22} />{data.me.name.split(' ').slice(-1)[0]}</span> : n.label}
+                {n.id === 'profile' && data?.me ? <span className="flex items-center gap-2"><Avatar p={data.me} size={22} />{data.me.name.split(' ').slice(-1)[0]}</span> : <><span className="md:hidden">{n.short}</span><span className="hidden md:inline">{n.label}</span></>}
                 <span className={`absolute left-3 right-3 -bottom-px h-0.5 rounded bg-gradient-to-r from-violet-500 to-blue-500 transition-transform duration-300 origin-left ${page === n.id ? 'scale-x-100' : 'scale-x-0'}`} />
               </a>
             ))}
@@ -67,6 +69,7 @@ export default function App() {
             )
           ) : page === 'players' ? <Players data={data} />
             : page === 'form' ? <Form data={data} />
+            : page === 'lineup' ? <Lineup data={data} />
             : page === 'profile' ? <Profile data={data} reload={reload} />
             : page === 'admin' ? <Admin data={data} reload={reload} />
             : <Matches data={data} reload={reload} isAdmin={data.isAdmin} />}

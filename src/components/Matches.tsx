@@ -41,9 +41,9 @@ function MatchCard({ m, i, data, reload, isAdmin }: { m: Match; i: number; data:
   const res = m.type === 'noibo' ? null : s.a > s.b ? { t: 'Thắng', c: 'text-emerald-300 bg-emerald-500/15 border-emerald-400/40', r: '#34d399' } : s.a < s.b ? { t: 'Thua', c: 'text-rose-300 bg-rose-500/15 border-rose-400/40', r: '#fb7185' } : { t: 'Hòa', c: 'text-slate-200 bg-slate-500/20 border-slate-400/40', r: '#94a3b8' };
 
   return (
-    <article className="panel lift rail overflow-hidden rise" style={{ ['--i' as any]: Math.min(i, 8), ['--rail' as any]: res?.r || '#8b5cf6' }}>
+    <article className="panel lift overflow-hidden rise" style={{ ['--i' as any]: Math.min(i, 8), borderColor: res ? `${res.r}55` : undefined }}>
       <button type="button" aria-expanded={open} onClick={() => { setOpen(!open); setSeen(true); }} className="block w-full text-left cursor-pointer">
-        <div className="flex items-center justify-between gap-2 pl-5 pr-4 sm:px-6 py-2.5 bg-black/25 border-b border-line text-xs">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-2.5 bg-black/25 border-b border-line text-xs">
           <div className="flex items-center gap-3 min-w-0">
             <TypeTag type={m.type} />
             <span className="flex items-center gap-1.5 text-mist"><CalendarDays size={13} aria-hidden />{fmtDate(m.date)}</span>
@@ -51,7 +51,7 @@ function MatchCard({ m, i, data, reload, isAdmin }: { m: Match; i: number; data:
           {res && <span className={`tag ${res.c}`}><span>{res.t}</span></span>}
         </div>
 
-        <div className="pl-4 pr-3 sm:px-6 pt-5 pb-3">
+        <div className="px-3 sm:px-6 pt-5 pb-3">
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-6">
             {(['A', 'B'] as const).map((side, k) => {
               const team = side === 'A' ? m.teamA : m.teamB;
@@ -87,7 +87,7 @@ function Details({ m, data, reload, isAdmin }: { m: Match; data: Data; reload: (
   const [tab, setTab] = useState<'goals' | 'lineup' | 'comments'>('goals');
   const comments = data.comments.filter(c => c.matchId === m.id).sort((a, b) => a.at - b.at);
   return (
-    <div className="border-t border-line bg-black/15 pl-4 pr-3 sm:px-6 py-5">
+    <div className="border-t border-line bg-black/15 px-4 sm:px-6 py-5">
       <div className="mb-5"><Seg full value={tab} onChange={setTab} options={[{ id: 'goals', label: 'Ghi bàn' }, { id: 'lineup', label: 'Đội hình' }, { id: 'comments', label: `Bình luận (${comments.length})` }]} /></div>
       <div key={tab} className="page-in">
         {tab === 'goals' && <Goals m={m} data={data} />}

@@ -38,7 +38,7 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
   if (!me) {
     return (
       <section className="max-w-md mx-auto">
-        <PageTitle eyebrow="Dành cho cầu thủ" title="Đăng nhập" />
+        <PageTitle title="Đăng nhập" />
         <div className="panel p-5 sm:p-6 space-y-4">
           <div><label className="label" htmlFor="u">Tên đăng nhập</label><input id="u" className="field" autoCapitalize="none" autoComplete="username" value={u} onChange={e => setU(e.target.value)} /></div>
           <div><label className="label" htmlFor="p">Mật khẩu</label><input id="p" className="field" type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && login()} /></div>
@@ -53,7 +53,7 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
   const mine = me.positions || [];
   return (
     <section className="max-w-2xl mx-auto">
-      <PageTitle eyebrow="Trang cá nhân" title={me.name} right={<button className="btn btn-ghost" onClick={() => { setPlayerToken(null); reload(); }}><LogOut size={15} />Đăng xuất</button>} />
+      <PageTitle title={me.name} right={<button className="btn btn-ghost" onClick={() => { setPlayerToken(null); reload(); }}><LogOut size={15} />Đăng xuất</button>} />
       <div className="panel p-5 sm:p-6 flex flex-wrap items-center gap-5">
         <Avatar p={me} size={88} />
         <div className="flex-1 min-w-[200px]">
@@ -72,7 +72,7 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
             const on = mine.includes(pos);
             return (
               <button key={pos} type="button" aria-pressed={on} onClick={() => togglePos(pos)}
-                className={`min-h-11 rounded-xl border text-sm font-bold cursor-pointer transition-all duration-200 ${on ? 'bg-gradient-to-b from-violet-500 to-indigo-600 border-violet-300/60 text-white shadow-[0_3px_0_#3b1a9a]' : 'border-line text-mist hover:text-white hover:border-violet-400/50'}`}>{pos}</button>
+                className={`min-h-11 rounded-xl border text-sm font-bold cursor-pointer transition-all duration-200 ${on ? 'bg-gradient-to-b from-violet-500 to-indigo-600 border-violet-300/60 text-white shadow-[0_6px_14px_-4px_rgba(91,61,245,.65)]' : 'border-line text-mist hover:text-white hover:border-violet-400/50'}`}>{pos}</button>
             );
           })}
         </div>
