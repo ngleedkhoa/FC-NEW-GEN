@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Flame, Shield, Swords, Target } from 'lucide-react';
 import { clubForm, fmtDate, inRange, playerRows, type Data } from '../lib';
-import { Avatar, DateFilter, Empty, PageTitle } from './ui';
+import { Avatar, Count, DateFilter, Empty, PageTitle } from './ui';
 
 const C = { W: ['T', 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40', '#8b5cf6'], D: ['H', 'bg-slate-500/20 text-slate-200 border-slate-400/40', '#64748b'], L: ['B', 'bg-rose-500/20 text-rose-300 border-rose-400/40', '#f43f5e'] } as const;
 
@@ -17,9 +17,9 @@ export function Form({ data }: { data: Data }) {
   const pts = last5.reduce((n, x) => n + (x.r === 'W' ? 3 : x.r === 'D' ? 1 : 0), 0);
 
   const gd = f.gf - f.ga;
-  const stats = [
-    { l: 'Số trận', v: f.p }, { l: 'Số trận thắng', v: f.w }, { l: 'Số bàn ghi được', v: f.gf },
-    { l: 'Số bàn thua', v: f.ga }, { l: 'Hiệu số', v: (gd > 0 ? '+' : '') + gd }, { l: 'Tỉ lệ thắng', v: f.rate + '%' },
+  const stats: { l: string; to: number; signed?: boolean; suffix?: string }[] = [
+    { l: 'Số trận', to: f.p }, { l: 'Số trận thắng', to: f.w }, { l: 'Số bàn ghi được', to: f.gf },
+    { l: 'Số bàn thua', to: f.ga }, { l: 'Hiệu số', to: gd, signed: true }, { l: 'Tỉ lệ thắng', to: f.rate, suffix: '%' },
   ];
   const maxGd = Math.max(1, ...f.res.map(x => Math.abs(x.gf - x.ga)));
 
@@ -49,7 +49,7 @@ export function Form({ data }: { data: Data }) {
           </div>
 
           <div><div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pb-2">
-            {stats.map(s => <div key={s.l} className="block3d px-4 py-4"><div className="score text-5xl">{s.v}</div><div className="text-sm font-semibold text-violet-100/90 mt-2">{s.l}</div></div>)}
+            {stats.map(s => <div key={s.l} className="block3d px-4 py-4"><div className="score text-5xl"><Count to={s.to} signed={s.signed} suffix={s.suffix} /></div><div className="text-sm font-semibold text-violet-100/90 mt-2">{s.l}</div></div>)}
           </div><p className="text-xs text-mist mt-2">Trong đó hòa {f.d} trận, thua {f.l} trận.</p></div>
 
           <div className="grid lg:grid-cols-5 gap-4">

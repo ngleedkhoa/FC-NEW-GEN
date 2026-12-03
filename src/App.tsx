@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { CalendarDays, TrendingUp, UserRound, Users } from 'lucide-react';
-import { useData, useHash, useHideOnScroll, useSwipe } from './lib';
+import { useData, useDragScroll, useHash, useHideOnScroll, useSwipe } from './lib';
 import { Avatar, Crest } from './components/ui';
 import { Matches } from './components/Matches';
 import { Players } from './components/Players';
@@ -23,6 +23,7 @@ export default function App() {
   const main = useRef<HTMLElement>(null);
   const idx = ORDER.indexOf(page);
   const hidden = useHideOnScroll();
+  useDragScroll();
   const ver = data?.logoVer || 0;
   useEffect(() => { // logo CLB = icon tab trình duyệt + icon khi thêm vào màn hình chính
     document.querySelectorAll<HTMLLinkElement>('link[data-icon]').forEach(l => { l.href = `/api/icon?v=${ver}`; });
@@ -44,7 +45,7 @@ export default function App() {
       <header className={`sticky top-0 z-40 header-glass ${hidden ? 'nav-hidden' : ''}`}>
         <div className="wrap h-16 flex items-center justify-between gap-4">
           <a href="#/matches" aria-label="FC New Gen, trang chủ" className="flex items-center gap-2.5 min-h-11">
-            <Crest own logoVer={data?.logoVer || 0} size={38} />
+            <span className="logo-hover block"><Crest own logoVer={data?.logoVer || 0} size={38} /></span>
             <span className="font-extrabold text-xl tracking-tight text-white">FC <span className="text-grad">New Gen</span></span>
           </a>
           <nav className="hidden sm:flex items-center gap-1">
@@ -61,7 +62,9 @@ export default function App() {
       <main id="main" ref={main} className="wrap swipe-area relative z-10 pt-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:pb-12 min-h-[70dvh]">
         <div key={page} className={anim.current.cls}>
           {!data ? (
-            <div className="py-24 text-center text-mist">{error ? <span className="text-rose-300">{error}</span> : 'Đang tải dữ liệu…'}</div>
+            error ? <div className="py-24 text-center text-rose-300" role="alert">{error}</div> : (
+              <div className="space-y-4" aria-busy="true" aria-label="Đang tải dữ liệu"><div className="skeleton h-64" /><div className="skeleton h-12" /><div className="skeleton h-44" /><div className="skeleton h-44" /></div>
+            )
           ) : page === 'players' ? <Players data={data} />
             : page === 'form' ? <Form data={data} />
             : page === 'profile' ? <Profile data={data} reload={reload} />

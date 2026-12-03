@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Check, KeyRound, LogOut, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { call, fmtDate, norm, score, setAdminToken, sortMatches, today, useSwipe, type Data, type Goal, type Match, type Player } from '../lib';
-import { Avatar, Crest, Empty, LogoPicker, Modal, PageTitle, Seg } from './ui';
+import { Avatar, Crest, Empty, LogoPicker, Modal, PageTitle, Seg, TypeTag } from './ui';
 
 const TABS = [{ id: 'matches', label: 'Trận đấu' }, { id: 'players', label: 'Cầu thủ' }, { id: 'logo', label: 'Logo CLB' }] as const;
 type Tab = (typeof TABS)[number]['id'];
@@ -51,14 +51,7 @@ export function Admin({ data, reload }: { data: Data; reload: Reload }) {
     <section>
       <PageTitle eyebrow="Khu vực quản trị" title="Admin" right={
         <button className="btn btn-ghost" onClick={async () => { setAdminToken(null); await reload(); location.hash = '#/matches'; }}><LogOut size={15} />Thoát</button>} />
-      <div role="tablist" aria-label="Mục quản trị" className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/50 border border-line mb-5">
-        {TABS.map(t => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => go(t.id)}
-            className={`min-h-11 px-1 rounded-lg text-sm font-semibold transition-all duration-300 cursor-pointer ${tab === t.id ? 'bg-gradient-to-b from-violet-500 to-indigo-600 text-white shadow-[0_3px_0_#3b1a9a]' : 'text-mist hover:text-white'}`}>
-            {t.label}{t.id === 'players' ? ` (${data.players.length})` : t.id === 'matches' ? ` (${data.matches.length})` : ''}
-          </button>
-        ))}
-      </div>
+      <div className="mb-5"><Seg full value={tab} onChange={go} options={TABS.map(t => ({ id: t.id, label: t.label + (t.id === 'players' ? ` (${data.players.length})` : t.id === 'matches' ? ` (${data.matches.length})` : '') }))} /></div>
       <p className="text-xs text-mist mb-4 sm:hidden">Vuốt trái hoặc phải để đổi mục.</p>
       <div ref={body} className="swipe-area min-h-[50dvh]">
         <div key={tab} className={anim}>
@@ -126,7 +119,7 @@ function MatchesAdmin({ data, reload }: { data: Data; reload: Reload }) {
           {sortMatches(data.matches).map(m => { const s = score(m); return (
             <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm">
               <div className="flex items-center gap-2.5 w-full sm:w-auto">
-                <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${m.type === 'keo' ? 'text-blue-300 border-blue-400/30 bg-blue-500/10' : 'text-violet-200 border-violet-400/40 bg-violet-500/15'}`}>{m.type === 'keo' ? 'Kèo' : 'Nội bộ'}</span>
+                <TypeTag type={m.type} />
                 <span className="text-mist text-xs">{fmtDate(m.date)}</span>
               </div>
               <div className="flex-1 min-w-[10rem] font-semibold break-words">{m.teamA.name} <span className="score text-xl mx-1">{s.a} – {s.b}</span> {m.teamB.name}</div>
@@ -144,9 +137,9 @@ function MatchesAdmin({ data, reload }: { data: Data; reload: Reload }) {
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-/** Chọn đội hình: tìm tên, chạm cả dòng để chọn. Nội bộ: mỗi người có nút A / B. */
-function LineupPicker({ players, keo, A, B, onToggle, onAll, onClear }: {
-  players: Player[]; keo: boolean; A: string[]; B: string[];
+/** Chọn đội hình: tìm tên, chạm cả dòng để chọn. Nội bộ / Derby: mỗi người có nút A / B. */
+function LineupPicker({ players, dual, labelA, labelB, A, B, onToggle, onAll, onClear }: {
+  players: Player[]; dual: boolean; labelA: string; labelB: string; A: string[]; B: string[];
   onToggle: (side: 'A' | 'B', id: string) => void; onAll: () => void; onClear: () => void;
 }) {
   const [q, setQ] = useState('');
@@ -158,29 +151,29 @@ function LineupPicker({ players, keo, A, B, onToggle, onAll, onClear }: {
           <Search size={15} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-mist" />
           <input className="field !pl-9" value={q} placeholder="Tìm cầu thủ" aria-label="Tìm cầu thủ" onChange={e => setQ(e.target.value)} />
         </div>
-        {keo && <button type="button" className="btn btn-ghost" onClick={onAll}>Chọn tất cả</button>}
+        {!dual && <button type="button" className="btn btn-ghost" onClick={onAll}>Chọn tất cả</button>}
         <button type="button" className="btn btn-ghost" onClick={onClear}>Bỏ chọn</button>
       </div>
-      <p className="text-sm text-violet-200" role="status">{keo ? `Đã chọn ${A.length} cầu thủ` : `Đội A: ${A.length} · Đội B: ${B.length}`}</p>
+      <p className="text-sm text-violet-200" role="status">{dual ? `A (${labelA}): ${A.length} · B (${labelB}): ${B.length}` : `Đã chọn ${A.length} cầu thủ`}</p>
       {players.length === 0 && <p className="text-sm text-mist">Hãy thêm cầu thủ ở mục Cầu thủ trước.</p>}
       <ul className="max-h-72 overflow-y-auto overscroll-contain rounded-xl border border-line divide-y divide-line/50 bg-black/20">
         {list.length === 0 && players.length > 0 && <li className="p-4 text-sm text-mist">Không tìm thấy.</li>}
         {list.map(p => {
           const inA = A.includes(p.id), inB = B.includes(p.id);
-          if (keo) return (
+          if (!dual) return (
             <li key={p.id}>
               <button type="button" aria-pressed={inA} onClick={() => onToggle('A', p.id)} className={`w-full min-h-12 flex items-center gap-3 px-3 text-left cursor-pointer transition-colors ${inA ? 'bg-violet-600/25' : 'hover:bg-white/5'}`}>
                 <Avatar p={p} size={32} /><span className="flex-1 min-w-0 break-words font-medium">{p.name}</span>
-                <span className={`w-6 h-6 rounded-md border grid place-items-center ${inA ? 'bg-violet-500 border-violet-300' : 'border-line'}`}>{inA && <Check size={14} />}</span>
+                <span className={`w-6 h-6 rounded-md border grid place-items-center transition-colors ${inA ? 'bg-violet-500 border-violet-300' : 'border-line'}`}>{inA && <Check size={14} />}</span>
               </button>
             </li>
           );
           return (
-            <li key={p.id} className={`flex items-center gap-3 px-3 min-h-12 ${inA ? 'bg-violet-600/20' : inB ? 'bg-blue-600/20' : ''}`}>
+            <li key={p.id} className={`flex items-center gap-3 px-3 min-h-12 transition-colors ${inA ? 'bg-violet-600/20' : inB ? 'bg-blue-600/20' : ''}`}>
               <Avatar p={p} size={32} /><span className="flex-1 min-w-0 break-words font-medium">{p.name}</span>
               {(['A', 'B'] as const).map(side => {
                 const on = side === 'A' ? inA : inB;
-                return <button key={side} type="button" aria-pressed={on} aria-label={`${p.name} vào Đội ${side}`} onClick={() => onToggle(side, p.id)}
+                return <button key={side} type="button" aria-pressed={on} aria-label={`${p.name} vào ${side === 'A' ? labelA : labelB}`} onClick={() => onToggle(side, p.id)}
                   className={`w-11 h-11 rounded-lg border font-bold cursor-pointer transition-colors ${on ? (side === 'A' ? 'bg-violet-500 border-violet-300 text-white' : 'bg-blue-500 border-blue-300 text-white') : 'border-line text-mist hover:text-white'}`}>{side}</button>;
               })}
             </li>
@@ -191,6 +184,8 @@ function LineupPicker({ players, keo, A, B, onToggle, onAll, onClear }: {
   );
 }
 
+const KINDS = [{ id: 'normal', label: 'Bàn thắng' }, { id: 'pen', label: 'Penalty (P)' }, { id: 'og', label: 'Phản lưới (OG)' }] as const;
+
 function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Match | null; onClose: () => void; onSaved: () => void }) {
   const [type, setType] = useState<Match['type']>(match?.type || 'keo');
   const [date, setDate] = useState(match?.date || today());
@@ -198,17 +193,21 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
   const [nameB, setNameB] = useState(match?.teamB.name || '');
   const [A, setA] = useState<string[]>(match?.teamA.players || []);
   const [B, setB] = useState<string[]>(match?.teamB.players || []);
-  const [goals, setGoals] = useState<Goal[]>(match?.goals || []);
+  const [goals, setGoals] = useState<Goal[]>((match?.goals || []).map(g => ({ ...g, kind: g.kind || 'normal' })));
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const keo = type === 'keo';
+  const dual = type !== 'keo';            // đội B có cầu thủ của mình (nội bộ, derby)
   const pl = (id: string) => data.players.find(p => p.id === id);
+  const labelA = type === 'noibo' ? nameA || 'Đội A' : 'Đội mình';
+  const labelB = type === 'noibo' ? nameB || 'Đội B' : 'Đối thủ';
 
   const dropFrom = (ids: string[]) => setGoals(g => g.filter(x => !(x.scorer && ids.includes(x.scorer))).map(x => x.assist && ids.includes(x.assist) ? { ...x, assist: null } : x));
   const switchType = (t: Match['type']) => {
     setType(t);
-    if (t === 'keo') { setB([]); setGoals(g => g.map(x => x.side === 'B' ? { ...x, scorer: null, assist: null } : x)); if (nameA === 'Đội A') setNameA('FC NEW GEN'); }
-    else { if (nameA === 'FC NEW GEN') setNameA('Đội A'); if (!nameB || nameB === 'Đội khách') setNameB('Đội B'); }
+    if (t === 'keo') { setB([]); setGoals(g => g.map(x => x.side === 'B' ? { ...x, scorer: null, assist: null } : x)); }
+    if (t === 'noibo') setGoals(g => g.filter(x => !(x.side === 'B' && !x.scorer)));
+    setNameA(n => t === 'noibo' ? (n === 'FC NEW GEN' ? 'Đội A' : n) : (n === 'Đội A' ? 'FC NEW GEN' : n));
+    setNameB(n => t === 'noibo' ? (['', 'Đội khách', 'Đối thủ'].includes(n) ? 'Đội B' : n) : t === 'derby' ? (['', 'Đội B', 'Đội khách'].includes(n) ? 'Đối thủ' : n) : (['Đội B', 'Đối thủ'].includes(n) ? '' : n));
   };
   const toggle = (side: 'A' | 'B', id: string) => {
     const mine = side === 'A' ? A : B;
@@ -217,13 +216,15 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
     else { setB([...B, id]); if (A.includes(id)) { setA(A.filter(x => x !== id)); dropFrom([id]); } }
   };
   const setGoal = (id: string, patch: Partial<Goal>) => setGoals(g => g.map(x => x.id === id ? { ...x, ...patch } : x));
-  const sA = goals.filter(g => g.side === 'A').length, sB = goals.filter(g => g.side === 'B').length;
+  const sA = goals.filter(g => (g.kind === 'og' ? g.side === 'B' : g.side === 'A')).length;
+  const sB = goals.length - sA;
 
   const save = async () => {
+    const generic = (g: Goal) => g.side === 'B' && type !== 'noibo';
+    if (goals.some(g => !g.scorer && !generic(g))) { setErr('Có bàn thắng chưa chọn cầu thủ. Hãy chọn người ghi bàn hoặc xóa bàn đó.'); return; }
     setBusy(true);
     try {
-      const valid = goals.filter(g => (keo && g.side === 'B') ? true : !!g.scorer);
-      const b = { type, date, teamA: { name: nameA, players: A }, teamB: { name: nameB, players: B }, goals: valid };
+      const b = { type, date, teamA: { name: nameA, players: A }, teamB: { name: nameB, players: B }, goals };
       await (match ? call(`admin/matches/${match.id}`, 'PUT', b, true) : call('admin/matches', 'POST', b, true));
       onSaved();
     } catch (e: any) { setErr(e.message); setBusy(false); }
@@ -231,27 +232,38 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
 
   const goalBlock = (side: 'A' | 'B') => {
     const roster = side === 'A' ? A : B;
-    const tracked = side === 'A' || !keo;
+    const generic = side === 'B' && type !== 'noibo';   // có thể là người của đội đối thủ
     const list = goals.filter(g => g.side === side);
+    const title = side === 'A' ? nameA || 'Đội A' : nameB || 'Đội B';
     return (
       <div className="space-y-3 min-w-0">
-        <div className="eyebrow break-words">Bàn thắng · {(side === 'A' ? nameA : nameB) || (side === 'A' ? 'Đội A' : 'Đội B')} ({list.length})</div>
-        {list.map((g, i) => (
-          <div key={g.id} className="rounded-xl border border-line bg-black/20 p-3 flex gap-2 items-start">
-            <div className="flex-1 min-w-0 grid gap-2">
-              {tracked ? (<>
-                <select className="field" aria-label="Người ghi bàn" value={g.scorer || ''} onChange={e => setGoal(g.id, { scorer: e.target.value || null, assist: g.assist === e.target.value ? null : g.assist })}>
-                  <option value="">Chọn người ghi bàn</option>{roster.map(id => <option key={id} value={id}>{pl(id)?.name}</option>)}
+        <div className="eyebrow break-words">{title} · {list.length} mục</div>
+        {list.map(g => {
+          const kind = g.kind || 'normal';
+          return (
+            <div key={g.id} className="rounded-xl border border-line bg-black/20 p-3 flex gap-2 items-start">
+              <div className="flex-1 min-w-0 grid gap-2">
+                <select className="field" aria-label="Loại bàn" value={kind} onChange={e => setGoal(g.id, { kind: e.target.value as Goal['kind'], assist: e.target.value === 'normal' ? g.assist : null })}>
+                  {KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
                 </select>
-                <select className="field" aria-label="Người kiến tạo" value={g.assist || ''} onChange={e => setGoal(g.id, { assist: e.target.value || null })}>
-                  <option value="">Không có kiến tạo</option>{roster.filter(id => id !== g.scorer).map(id => <option key={id} value={id}>{pl(id)?.name}</option>)}
-                </select>
-              </>) : <p className="min-h-11 flex items-center text-sm text-mist break-words">Bàn thắng #{i + 1} của {nameB || 'đối thủ'}</p>}
+                {(roster.length > 0 || !generic) ? (
+                  <select className="field" aria-label={kind === 'og' ? 'Cầu thủ phản lưới' : 'Người ghi bàn'} value={g.scorer || ''} onChange={e => setGoal(g.id, { scorer: e.target.value || null, assist: g.assist === e.target.value ? null : g.assist })}>
+                    <option value="">{generic ? (kind === 'og' ? 'OG (cầu thủ đối thủ)' : 'Đối thủ') : (kind === 'og' ? 'Chọn cầu thủ phản lưới' : 'Chọn người ghi bàn')}</option>
+                    {roster.map(id => <option key={id} value={id}>{pl(id)?.name}</option>)}
+                  </select>
+                ) : <p className="min-h-11 flex items-center text-sm text-mist">{kind === 'og' ? 'OG (cầu thủ đối thủ)' : 'Đối thủ'}</p>}
+                {kind === 'normal' && roster.length > 0 && (
+                  <select className="field" aria-label="Người kiến tạo" value={g.assist || ''} onChange={e => setGoal(g.id, { assist: e.target.value || null })}>
+                    <option value="">Không có kiến tạo</option>{roster.filter(id => id !== g.scorer).map(id => <option key={id} value={id}>{pl(id)?.name}</option>)}
+                  </select>
+                )}
+                {kind === 'og' && <p className="text-xs text-mist">Phản lưới: bàn được tính cho đội còn lại, không tính bàn hay kiến tạo cho ai.</p>}
+              </div>
+              <button type="button" className="shrink-0 w-11 h-11 grid place-items-center text-rose-300 hover:bg-rose-500/15 rounded-lg cursor-pointer" aria-label="Xóa bàn thắng" onClick={() => setGoals(gs => gs.filter(x => x.id !== g.id))}><X size={16} /></button>
             </div>
-            <button type="button" className="shrink-0 w-11 h-11 grid place-items-center text-rose-300 hover:bg-rose-500/15 rounded-lg cursor-pointer" aria-label="Xóa bàn thắng" onClick={() => setGoals(gs => gs.filter(x => x.id !== g.id))}><X size={16} /></button>
-          </div>
-        ))}
-        <button type="button" className="btn btn-ghost" onClick={() => setGoals(gs => [...gs, { id: uid(), side, scorer: null, assist: null }])}><Plus size={14} />{tracked ? 'Thêm bàn thắng' : 'Thêm bàn của đối thủ'}</button>
+          );
+        })}
+        <button type="button" className="btn btn-ghost" onClick={() => setGoals(gs => [...gs, { id: uid(), side, kind: 'normal', scorer: null, assist: null }])}><Plus size={14} />Thêm bàn thắng</button>
       </div>
     );
   };
@@ -261,8 +273,9 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
       <div className="space-y-7">
         <section className="space-y-4">
           <h3 className="eyebrow">1. Loại trận và ngày</h3>
+          <div><span className="label">Loại trận</span><Seg full value={type} onChange={switchType} options={[{ id: 'keo', label: 'Kèo' }, { id: 'derby', label: 'Derby' }, { id: 'noibo', label: 'Nội bộ' }]} /></div>
+          <p className="text-xs text-mist">{type === 'keo' ? 'Đối thủ là đội ngoài, chỉ ghi tên đội.' : type === 'derby' ? 'Đối thủ là đội ngoài nhưng có cầu thủ của CLB. Bàn của người ngoài ghi chung là “Đối thủ”.' : 'Hai đội đều là cầu thủ của CLB.'}</p>
           <div className="flex flex-wrap items-end gap-4">
-            <div><span className="label">Loại trận</span><Seg value={type} onChange={switchType} options={[{ id: 'keo', label: 'Kèo' }, { id: 'noibo', label: 'Nội bộ' }]} /></div>
             <div className="min-w-[10rem]"><label className="label" htmlFor="md">Ngày</label><input id="md" type="date" className="field" value={date} onChange={e => setDate(e.target.value)} /></div>
             <div className="ml-auto text-right"><div className="score text-5xl" aria-label={`Tỉ số ${sA} ${sB}`}>{sA} – {sB}</div></div>
           </div>
@@ -271,20 +284,20 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
         <section className="space-y-4">
           <h3 className="eyebrow">2. Tên đội</h3>
           <div className="grid sm:grid-cols-2 gap-4">
-            <div><label className="label" htmlFor="na">{keo ? 'Đội mình' : 'Tên Đội A'}</label><input id="na" className="field" value={nameA} onChange={e => setNameA(e.target.value)} /></div>
-            <div><label className="label" htmlFor="nb">{keo ? 'Đội đối thủ' : 'Tên Đội B'}</label><input id="nb" className="field" value={nameB} placeholder={keo ? 'Tên đội khách' : 'Đội B'} onChange={e => setNameB(e.target.value)} /></div>
+            <div><label className="label" htmlFor="na">{type === 'noibo' ? 'Tên Đội A' : 'Đội mình'}</label><input id="na" className="field" value={nameA} onChange={e => setNameA(e.target.value)} /></div>
+            <div><label className="label" htmlFor="nb">{type === 'noibo' ? 'Tên Đội B' : 'Đội đối thủ'}</label><input id="nb" className="field" value={nameB} placeholder={type === 'keo' ? 'Tên đội khách' : type === 'derby' ? 'Đối thủ' : 'Đội B'} onChange={e => setNameB(e.target.value)} /></div>
           </div>
         </section>
 
         <section className="space-y-3">
-          <h3 className="eyebrow">3. Đội hình {keo ? 'đội mình' : 'hai đội'}</h3>
-          <LineupPicker players={data.players} keo={keo} A={A} B={B} onToggle={toggle}
+          <h3 className="eyebrow">3. Đội hình {dual ? '(A và B)' : 'đội mình'}</h3>
+          <LineupPicker players={data.players} dual={dual} labelA={labelA} labelB={labelB} A={A} B={B} onToggle={toggle}
             onAll={() => setA(data.players.map(p => p.id))}
-            onClear={() => { setA([]); setB([]); setGoals(g => g.filter(x => keo && x.side === 'B').map(x => ({ ...x, scorer: null, assist: null }))); }} />
+            onClear={() => { setA([]); setB([]); setGoals(g => g.filter(x => x.side === 'B' && type !== 'noibo').map(x => ({ ...x, scorer: null, assist: null }))); }} />
         </section>
 
         <section className="space-y-4">
-          <h3 className="eyebrow">4. Bàn thắng và kiến tạo</h3>
+          <h3 className="eyebrow">4. Bàn thắng, penalty, phản lưới</h3>
           <div className="grid md:grid-cols-2 gap-6">{goalBlock('A')}{goalBlock('B')}</div>
         </section>
 

@@ -48,3 +48,9 @@ Nếu repo đã có bản cũ: giải nén zip mới, xóa hết file cũ trong 
 
 ## Về giao diện (taste-skill)
 Thư mục `public/assets` chứa hai phần lấy từ bộ taste-skill: hiệu ứng quả cầu sáng (`effects`) ở khung đầu trang và bộ đếm số (`moments/counter-rolls`). Nếu hai phần này không tải được, trang vẫn hiển thị bình thường với nền CSS và số tĩnh.
+
+## Loại trận và ghi bàn
+- **Kèo**: đối thủ là đội ngoài, chỉ ghi tên đội.
+- **Derby**: đối thủ là đội ngoài nhưng có cầu thủ của CLB; bàn của người ngoài ghi chung là "Đối thủ". Trận Derby không tính vào mục Phong độ đội.
+- **Nội bộ**: hai đội đều là cầu thủ của CLB.
+- Mỗi bàn có thể là Bàn thắng, Penalty (P) hoặc Phản lưới (OG). Phản lưới được tính cho đội còn lại, không tính bàn hay kiến tạo cho ai; hiện "Tên (OG)" ở đội phản lưới, đội đối thủ hiện "OG".

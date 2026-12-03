@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { fmtDate, score, type Data, type Match } from '../lib';
+import { fmtDate, score, TYPE_LABEL, type Data, type Match } from '../lib';
 import { Crest } from './ui';
 
 const PALETTE = { bg: '#05050d', surface: '#0d0a2e', ink: '#f1efff', muted: '#b4afe6', accent: '#7c4dff', accentInk: '#ffffff' };
@@ -48,7 +48,7 @@ function Latest({ m, data }: { m?: Match; data: Data }) {
   return (
     <div className="vis-card block3d p-4">
       <div className="flex items-center justify-between text-[.7rem] font-bold tracking-wider mb-3">
-        <span className="text-violet-200">{m.type === 'keo' ? 'Kèo' : 'Nội bộ'} · trận gần nhất</span><span className="text-mist">{fmtDate(m.date)}</span>
+        <span className="text-violet-200">{TYPE_LABEL[m.type]} · trận gần nhất</span><span className="text-mist">{fmtDate(m.date)}</span>
       </div>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         {(['A', 'B'] as const).map((side, i) => {
@@ -91,6 +91,7 @@ export function Hero({ data, last }: { data: Data; last?: Match }) {
         </div>
       </div>
       <div ref={frame} className="visual" data-visual>
+        <svg className="pitch" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#c4b5fd" strokeWidth="1.5" aria-hidden><rect x="20" y="20" width="360" height="260" rx="6" /><line x1="200" y1="20" x2="200" y2="280" /><circle cx="200" cy="150" r="42" /><rect x="20" y="95" width="56" height="110" /><rect x="324" y="95" width="56" height="110" /></svg>
         <Latest m={last} data={data} />
       </div>
     </section>

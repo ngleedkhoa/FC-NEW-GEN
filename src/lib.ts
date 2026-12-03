@@ -3,9 +3,9 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 export type Player = { id: string; name: string; avatarVer: number; username?: string; positions?: string[]; number?: number | null };
 export const POSITIONS = ['GK', 'CB', 'RB', 'LB', 'CM', 'CDM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST', 'CF'];
 export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
-export type Goal = { id: string; side: 'A' | 'B'; scorer: string | null; assist: string | null };
+export type Goal = { id: string; side: 'A' | 'B'; kind?: 'normal' | 'pen' | 'og'; scorer: string | null; assist: string | null };
 export type Match = {
-  id: string; type: 'noibo' | 'keo'; date: string; createdAt: number;
+  id: string; type: 'noibo' | 'keo' | 'derby'; date: string; createdAt: number;
   teamA: { name: string; players: string[] }; teamB: { name: string; players: string[] };
   goals: Goal[];
 };
@@ -54,7 +54,10 @@ export function useHash() {
 }
 
 /* ---------- Thống kê ---------- */
-export const score = (m: Match) => ({ a: m.goals.filter(g => g.side === 'A').length, b: m.goals.filter(g => g.side === 'B').length });
+/** Phản lưới (OG): bàn được tính cho đội còn lại; hiển thị ở đội đã phản lưới */
+export const goalSide = (g: Goal): 'A' | 'B' => (g.kind === 'og' ? (g.side === 'A' ? 'B' : 'A') : g.side);
+export const score = (m: Match) => ({ a: m.goals.filter(g => goalSide(g) === 'A').length, b: m.goals.filter(g => goalSide(g) === 'B').length });
+export const TYPE_LABEL = { keo: 'Kèo', derby: 'Derby', noibo: 'Nội bộ' } as const;
 export const sortMatches = (ms: Match[]) => [...ms].sort((x, y) => (y.date.localeCompare(x.date)) || (y.createdAt - x.createdAt));
 export const inRange = (m: Match, from: string, to: string) => (!from || m.date >= from) && (!to || m.date <= to);
 export const fmtDate = (d: string) => d.split('-').reverse().join('/');
@@ -73,7 +76,7 @@ export function playerRows(players: Player[], matches: Match[]): Row[] {
       }
     }
     for (const g of m.goals) {
-      if (g.scorer) { const r = map.get(g.scorer); if (r) { r.goals++; r.ga++; } }
+      if (g.scorer && g.kind !== 'og') { const r = map.get(g.scorer); if (r) { r.goals++; r.ga++; } }
       if (g.assist) { const r = map.get(g.assist); if (r) { r.assists++; r.ga++; } }
     }
   }
@@ -152,4 +155,59 @@ export function useHideOnScroll() {
     return () => { window.removeEventListener('scroll', on); window.removeEventListener('hashchange', show); window.removeEventListener('focusin', show); };
   }, []);
   return hidden;
+}
+
+/** Số chạy từ giá trị cũ đến giá trị mới (tắt khi người dùng chọn giảm chuyển động) */
+export function useCount(target: number, ms = 700) {
+  const [v, setV] = useState(0);
+  const prev = useRef(0);
+  useEffect(() => {
+    const from = prev.current;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === target) { setV(target); prev.current = target; return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      setV(Math.round(from + (target - from) * e));
+      if (k < 1) raf = requestAnimationFrame(tick); else prev.current = target;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return v;
+}
+
+/** Kéo chuột để cuộn ngang trong các vùng .scroll-x (điện thoại dùng vuốt tay tự nhiên) */
+export function useDragScroll() {
+  useEffect(() => {
+    let el: HTMLElement | null = null, sx = 0, sl = 0, moved = false;
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      const tg = e.target as HTMLElement;
+      const t = tg.closest('.scroll-x') as HTMLElement | null;
+      if (!t || t.scrollWidth <= t.clientWidth || tg.closest('input, select, textarea')) return;
+      el = t; sx = e.clientX; sl = t.scrollLeft; moved = false;
+    };
+    const move = (e: PointerEvent) => {
+      if (!el) return;
+      const dx = e.clientX - sx;
+      if (!moved && Math.abs(dx) > 5) { moved = true; el.classList.add('dragging'); }
+      if (moved) el.scrollLeft = sl - dx;
+    };
+    const up = () => {
+      if (!el) return;
+      el.classList.remove('dragging');
+      if (moved) {
+        const stop = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+        window.addEventListener('click', stop, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener('click', stop, true), 60);
+      }
+      el = null; moved = false;
+    };
+    document.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => { document.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
+  }, []);
 }

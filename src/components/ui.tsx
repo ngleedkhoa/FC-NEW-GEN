@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ShieldHalf, X, CalendarRange } from 'lucide-react';
-import type { Player } from '../lib';
+import { TYPE_LABEL, useCount, type Player } from '../lib';
 
 export function Avatar({ p, size = 36 }: { p?: Player | null; size?: number }) {
   const style = { width: size, height: size, fontSize: size * 0.38 };
@@ -34,17 +34,30 @@ export function PageTitle({ eyebrow, title, right }: { eyebrow: string; title: s
   );
 }
 
-export function Seg<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { id: T; label: string }[] }) {
+export function Seg<T extends string>({ value, onChange, options, full }: { value: T; onChange: (v: T) => void; options: { id: T; label: string }[]; full?: boolean }) {
+  const i = Math.max(0, options.findIndex(o => o.id === value));
   return (
-    <div className="inline-flex max-w-full p-1 rounded-xl bg-black/50 border border-line shadow-[inset_0_2px_6px_rgba(0,0,0,.6)]">
+    <div role="group" className={`tabs ${full ? 'w-full' : 'w-full sm:w-auto sm:min-w-[22rem]'}`} style={{ ['--n' as any]: options.length, ['--i' as any]: i }}>
+      <span className="tabs-pill" aria-hidden />
       {options.map(o => (
-        <button key={o.id} type="button" onClick={() => onChange(o.id)}
-          className={`min-h-11 px-4 rounded-lg text-xs font-semibold transition-all duration-300 cursor-pointer touch-manipulation ${value === o.id ? 'bg-gradient-to-b from-violet-500 to-indigo-600 text-white shadow-[0_3px_0_#3b1a9a,0_8px_14px_-4px_rgba(124,58,237,.7)] -translate-y-px' : 'text-mist hover:text-white'}`}>
-          {o.label}
-        </button>
+        <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)}>{o.label}</button>
       ))}
     </div>
   );
+}
+
+const TAG = {
+  keo: 'bg-blue-500/15 text-blue-200 border-blue-400/40',
+  derby: 'bg-sky-400/15 text-sky-200 border-sky-300/40',
+  noibo: 'bg-violet-500/20 text-violet-100 border-violet-400/45',
+} as const;
+export function TypeTag({ type }: { type: keyof typeof TAG }) {
+  return <span className={`tag ${TAG[type]}`}><span>{TYPE_LABEL[type]}</span></span>;
+}
+
+export function Count({ to, signed, suffix = '' }: { to: number; signed?: boolean; suffix?: string }) {
+  const v = useCount(Math.abs(to));
+  return <>{to < 0 ? '−' : signed && to > 0 ? '+' : ''}{v}{suffix}</>;
 }
 
 const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);

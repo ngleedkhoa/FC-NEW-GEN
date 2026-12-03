@@ -15,9 +15,9 @@ const SECRET = process.env.SESSION_SECRET || ADMIN_PASSWORD || 'fcng-dev-secret'
 
 type Player = { id: string; name: string; username: string; salt: string; hash: string; avatarVer: number; positions?: string[]; number?: number | null };
 const POSITIONS = ['GK', 'CB', 'RB', 'LB', 'CM', 'CDM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST', 'CF'];
-type Goal = { id: string; side: 'A' | 'B'; scorer: string | null; assist: string | null };
+type Goal = { id: string; side: 'A' | 'B'; kind: 'normal' | 'pen' | 'og'; scorer: string | null; assist: string | null };
 type Match = {
-  id: string; type: 'noibo' | 'keo'; date: string; createdAt: number;
+  id: string; type: 'noibo' | 'keo' | 'derby'; date: string; createdAt: number;
   teamA: { name: string; players: string[] }; teamB: { name: string; players: string[] };
   goals: Goal[];
 };
@@ -78,26 +78,28 @@ const bad = (m: string, s = 400) => new HttpError(s, m);
 
 /* ---------- Kiểm tra dữ liệu trận ---------- */
 function cleanMatch(input: any, db: DB, id: string, createdAt: number): Match {
-  const type = input?.type === 'noibo' ? 'noibo' : input?.type === 'keo' ? 'keo' : null;
+  const type = ['noibo', 'keo', 'derby'].includes(input?.type) ? (input.type as Match['type']) : null;
   if (!type) throw bad('Loại trận không hợp lệ');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date || '')) throw bad('Ngày không hợp lệ');
   const ids = new Set(db.players.map(p => p.id));
   const lineup = (a: any) => [...new Set<string>(Array.isArray(a) ? a : [])].filter(x => ids.has(x));
   const nm = (s: any, d: string) => String(s || '').trim().slice(0, 40) || d;
   const A = lineup(input.teamA?.players);
-  const B = type === 'noibo' ? lineup(input.teamB?.players).filter(x => !A.includes(x)) : [];
-  if (!A.length) throw bad(type === 'keo' ? 'Hãy chọn đội hình cho đội mình' : 'Hãy chọn đội hình cho Đội A');
+  // Kèo: đối thủ không có cầu thủ mình. Nội bộ / Derby: đội B có cầu thủ mình.
+  const B = type === 'keo' ? [] : lineup(input.teamB?.players).filter(x => !A.includes(x));
+  if (!A.length) throw bad(type === 'noibo' ? 'Hãy chọn đội hình cho Đội A' : 'Hãy chọn đội hình cho đội mình');
   if (type === 'noibo' && !B.length) throw bad('Hãy chọn đội hình cho Đội B');
-  const teamA = { name: nm(input.teamA?.name, type === 'keo' ? 'FC NEW GEN' : 'Đội A'), players: A };
-  const teamB = { name: nm(input.teamB?.name, type === 'keo' ? 'Đội khách' : 'Đội B'), players: B };
+  const teamA = { name: nm(input.teamA?.name, type === 'noibo' ? 'Đội A' : 'FC NEW GEN'), players: A };
+  const teamB = { name: nm(input.teamB?.name, type === 'keo' ? 'Đội khách' : type === 'derby' ? 'Đối thủ' : 'Đội B'), players: B };
   const goals: Goal[] = (Array.isArray(input.goals) ? input.goals : []).slice(0, 100).flatMap((g: any): Goal[] => {
     const side = g?.side === 'B' ? 'B' : 'A';
+    const kind = g?.kind === 'pen' ? 'pen' : g?.kind === 'og' ? 'og' : 'normal';
     const roster = side === 'A' ? A : B;
-    const tracked = side === 'A' || type === 'noibo';
-    if (!tracked) return [{ id: g.id || uid(), side, scorer: null, assist: null }];
-    if (!roster.includes(g.scorer)) return [];
-    const assist = roster.includes(g.assist) && g.assist !== g.scorer ? g.assist : null;
-    return [{ id: g.id || uid(), side, scorer: g.scorer, assist }];
+    const generic = side === 'B' && type !== 'noibo'; // người của đội đối thủ, không có trong CLB
+    const scorer = roster.includes(g?.scorer) ? g.scorer : null;
+    if (!scorer && !generic) return [];
+    const assist = kind === 'normal' && roster.includes(g?.assist) && g.assist !== scorer ? g.assist : null;
+    return [{ id: g.id || uid(), side, kind, scorer, assist }];
   });
   return { id, type, date: input.date, createdAt, teamA, teamB, goals };
 }
