@@ -84,7 +84,7 @@ export function playerRows(players: Player[], matches: Match[]): Row[] {
 }
 
 export function clubForm(matches: Match[]) {
-  const keo = matches.filter(m => m.type === 'keo').sort((x, y) => x.date.localeCompare(y.date) || x.createdAt - y.createdAt);
+  const keo = matches.filter(m => m.type !== 'noibo').sort((x, y) => x.date.localeCompare(y.date) || x.createdAt - y.createdAt);
   const res = keo.map(m => { const s = score(m); return { m, gf: s.a, ga: s.b, r: (s.a > s.b ? 'W' : s.a < s.b ? 'L' : 'D') as 'W' | 'D' | 'L' }; });
   const w = res.filter(x => x.r === 'W').length, d = res.filter(x => x.r === 'D').length, l = res.filter(x => x.r === 'L').length;
   const gf = res.reduce((n, x) => n + x.gf, 0), ga = res.reduce((n, x) => n + x.ga, 0);

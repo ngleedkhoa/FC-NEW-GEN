@@ -9,12 +9,12 @@ const cols: { k: Key; l: string }[] = [
 ];
 
 export function Players({ data }: { data: Data }) {
-  const [type, setType] = useState<'all' | 'noibo' | 'keo'>('all');
+  const [type, setType] = useState<'all' | 'keo' | 'noibo'>('all');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [sort, setSort] = useState<Key>('ga');
   const rows = useMemo(() => {
-    const ms = data.matches.filter(m => (type === 'all' || m.type === type) && inRange(m, from, to));
+    const ms = data.matches.filter(m => (type === 'all' || (type === 'keo' ? m.type !== 'noibo' : m.type === 'noibo')) && inRange(m, from, to));
     return playerRows(data.players, ms).sort((a, b) => b[sort] - a[sort] || b.ga - a.ga || b.goals - a.goals || a.p.name.localeCompare(b.p.name));
   }, [data, type, from, to, sort]);
   const top = (k: 'goals' | 'assists' | 'ga') => [...rows].sort((a, b) => b[k] - a[k] || a.played - b.played)[0];
@@ -26,7 +26,7 @@ export function Players({ data }: { data: Data }) {
     <section>
       <PageTitle eyebrow="Thống kê cá nhân" title="Cầu Thủ" />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between mb-5">
-        <Seg value={type} onChange={setType} options={[{ id: 'all', label: 'Tất cả' }, { id: 'noibo', label: 'Nội bộ' }, { id: 'keo', label: 'Kèo' }]} />
+        <Seg value={type} onChange={setType} options={[{ id: 'all', label: 'Tất cả' }, { id: 'keo', label: 'Kèo' }, { id: 'noibo', label: 'Nội bộ' }]} />
         <DateFilter from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} />
       </div>
       {data.players.length === 0 ? <Empty>Chưa có cầu thủ nào. Admin sẽ thêm cầu thủ sớm!</Empty> : (

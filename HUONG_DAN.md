@@ -51,6 +51,6 @@ Thư mục `public/assets` chứa hai phần lấy từ bộ taste-skill: hiệu
 
 ## Loại trận và ghi bàn
 - **Kèo**: đối thủ là đội ngoài, chỉ ghi tên đội.
-- **Derby**: đối thủ là đội ngoài nhưng có cầu thủ của CLB; bàn của người ngoài ghi chung là "Đối thủ". Trận Derby không tính vào mục Phong độ đội.
+- **Derby**: đối thủ là đội ngoài nhưng có cầu thủ của CLB; bàn của người ngoài ghi chung là "Đối thủ". Trận Derby được tính chung vào Kèo (bộ lọc Kèo, bảng cầu thủ và Phong độ đội), thẻ trận vẫn gắn nhãn Derby.
 - **Nội bộ**: hai đội đều là cầu thủ của CLB.
 - Mỗi bàn có thể là Bàn thắng, Penalty (P) hoặc Phản lưới (OG). Phản lưới được tính cho đội còn lại, không tính bàn hay kiến tạo cho ai; hiện "Tên (OG)" ở đội phản lưới, đội đối thủ hiện "OG".

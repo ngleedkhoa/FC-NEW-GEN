@@ -5,7 +5,7 @@ import { Avatar, Crest, DateFilter, Empty, Seg, TypeTag } from './ui';
 import { Hero } from './Hero';
 
 type Props = { data: Data; reload: () => void; isAdmin: boolean };
-type Filter = 'all' | Match['type'];
+type Filter = 'all' | 'keo' | 'noibo';
 
 /** Bên nào dùng logo CLB: đội mình luôn là A; nội bộ thì cả hai */
 export const isOwn = (m: Match, side: 'A' | 'B') => side === 'A' || m.type === 'noibo';
@@ -14,14 +14,14 @@ export function Matches({ data, reload, isAdmin }: Props) {
   const [type, setType] = useState<Filter>('all');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const list = sortMatches(data.matches).filter(m => (type === 'all' || m.type === type) && inRange(m, from, to));
+  const list = sortMatches(data.matches).filter(m => (type === 'all' || (type === 'keo' ? m.type !== 'noibo' : m.type === 'noibo')) && inRange(m, from, to));
 
   return (
     <section>
       <Hero data={data} last={sortMatches(data.matches)[0]} />
       <h2 className="h-section font-extrabold text-2xl mb-4">Các trận đấu</h2>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between mb-5">
-        <Seg value={type} onChange={setType} options={[{ id: 'all', label: 'Tất cả' }, { id: 'keo', label: 'Kèo' }, { id: 'derby', label: 'Derby' }, { id: 'noibo', label: 'Nội bộ' }]} />
+        <Seg value={type} onChange={setType} options={[{ id: 'all', label: 'Tất cả' }, { id: 'keo', label: 'Kèo' }, { id: 'noibo', label: 'Nội bộ' }]} />
         <DateFilter from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} />
       </div>
       {list.length === 0 ? (

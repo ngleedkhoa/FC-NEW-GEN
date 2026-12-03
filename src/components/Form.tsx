@@ -11,7 +11,7 @@ export function Form({ data }: { data: Data }) {
   const ms = useMemo(() => data.matches.filter(m => inRange(m, from, to)), [data, from, to]);
   const f = clubForm(ms);
   const internal = ms.filter(m => m.type === 'noibo');
-  const rows = playerRows(data.players, ms.filter(m => m.type === 'keo'));
+  const rows = playerRows(data.players, ms.filter(m => m.type !== 'noibo'));
   const best = (k: 'goals' | 'assists') => [...rows].sort((a, b) => b[k] - a[k])[0];
   const last5 = f.res.slice(-5);
   const pts = last5.reduce((n, x) => n + (x.r === 'W' ? 3 : x.r === 'D' ? 1 : 0), 0);
@@ -25,9 +25,9 @@ export function Form({ data }: { data: Data }) {
 
   return (
     <section>
-      <PageTitle eyebrow="FC New Gen · các trận đá kèo" title="Phong độ đội" />
+      <PageTitle eyebrow="FC New Gen · các trận kèo và derby" title="Phong độ đội" />
       <div className="mb-5"><DateFilter from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} /></div>
-      {f.p === 0 ? <Empty>Chưa có trận kèo nào trong khoảng thời gian này.</Empty> : (
+      {f.p === 0 ? <Empty>Chưa có trận kèo hoặc derby nào trong khoảng thời gian này.</Empty> : (
         <div className="space-y-4">
           <div className="panel p-5 sm:p-7 relative overflow-hidden">
             <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-violet-600/25 blur-3xl" />
