@@ -65,7 +65,7 @@ export function Players({ data }: { data: Data }) {
                   {rows.map((r, i) => (
                     <tr key={r.p.id} className="border-b border-line/60 last:border-0 hover:bg-violet-500/10 transition">
                       <td className="px-4 py-2.5 text-mist font-display text-lg">{i + 1}</td>
-                      <td className="py-2.5"><div className="flex items-center gap-3 min-w-0"><Avatar p={r.p} size={36} /><div className="min-w-0"><div className="font-semibold break-words">{r.p.name}</div>{!!r.p.positions?.length && <div className="flex flex-wrap gap-1 mt-1">{r.p.positions.map(x => <span key={x} className="text-[.62rem] font-bold px-1.5 rounded bg-violet-500/20 text-violet-200 border border-line">{x}</span>)}</div>}</div></div></td>
+                      <td className="py-2.5"><div className="flex items-center gap-3 min-w-0"><Avatar p={r.p} size={36} /><div className="min-w-0"><div className="font-semibold break-words">{r.p.name}</div>{(r.p.number != null || !!r.p.positions?.length) && <div className="flex flex-wrap items-center gap-1 mt-1">{r.p.number != null && <span className="score !text-base !text-shadow-none px-1.5 rounded bg-blue-500/20 text-blue-200 border border-line">#{r.p.number}</span>}{(r.p.positions || []).map(x => <span key={x} className="text-[.62rem] font-bold px-1.5 rounded bg-violet-500/20 text-violet-200 border border-line">{x}</span>)}</div>}</div></div></td>
                       {cols.map(c => <td key={c.k} className={`px-3 text-center tabular-nums ${sort === c.k ? 'font-bold text-white' : 'text-mist'} ${c.k === 'ga' ? 'text-violet-200 font-bold' : ''}`}>{r[c.k]}</td>)}
                     </tr>
                   ))}

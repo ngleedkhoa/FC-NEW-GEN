@@ -1,6 +1,6 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { CalendarDays, TrendingUp, UserRound, Users } from 'lucide-react';
-import { useData, useHash, useSwipe } from './lib';
+import { useData, useHash, useHideOnScroll, useSwipe } from './lib';
 import { Avatar, Crest } from './components/ui';
 import { Matches } from './components/Matches';
 import { Players } from './components/Players';
@@ -22,6 +22,11 @@ export default function App() {
   const { data, error, reload } = useData();
   const main = useRef<HTMLElement>(null);
   const idx = ORDER.indexOf(page);
+  const hidden = useHideOnScroll();
+  const ver = data?.logoVer || 0;
+  useEffect(() => { // logo CLB = icon tab trình duyệt + icon khi thêm vào màn hình chính
+    document.querySelectorAll<HTMLLinkElement>('link[data-icon]').forEach(l => { l.href = `/api/icon?v=${ver}`; });
+  }, [ver]);
 
   // hướng trượt khi đổi mục (chỉ tính một lần cho mỗi lần đổi trang)
   const anim = useRef({ page, cls: 'page-in' });
@@ -36,7 +41,7 @@ export default function App() {
       <a className="skip" href="#main">Bỏ qua điều hướng</a>
       <div className="bg-fx" aria-hidden><i className="orb o1" /><i className="orb o2" /></div>
 
-      <header className="sticky top-0 z-40 header-glass">
+      <header className={`sticky top-0 z-40 header-glass ${hidden ? 'nav-hidden' : ''}`}>
         <div className="wrap h-16 flex items-center justify-between gap-4">
           <a href="#/matches" aria-label="FC New Gen, trang chủ" className="flex items-center gap-2.5 min-h-11">
             <Crest own logoVer={data?.logoVer || 0} size={38} />
@@ -65,7 +70,7 @@ export default function App() {
         </div>
       </main>
 
-      <nav className="dock sm:hidden" aria-label="Điều hướng">
+      <nav className={`dock sm:hidden ${hidden ? 'nav-hidden' : ''}`} aria-label="Điều hướng">
         {NAV.map(n => (
           <a key={n.id} href={`#/${n.id}`} aria-current={page === n.id ? 'page' : undefined} className={`dock-item ${page === n.id ? 'on' : ''}`}>
             <n.icon size={20} />{n.short}

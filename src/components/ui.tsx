@@ -120,3 +120,32 @@ export function ImagePicker({ label, onPick, mode = 'cover', size = 256 }: { lab
     </>
   );
 }
+
+/** Chọn logo CLB: tạo 2 ảnh 512px, logo (nền trong suốt) và icon (nền vuông tối để làm icon web/app) */
+export function LogoPicker({ label, onPick }: { label: string; onPick: (logo: string, icon: string) => void | Promise<void> }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const handle = (f?: File) => {
+    if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const S = 512;
+      const make = (scale: number, bg: boolean) => {
+        const c = document.createElement('canvas'); c.width = c.height = S;
+        const x = c.getContext('2d')!;
+        if (bg) { const g = x.createLinearGradient(0, 0, 0, S); g.addColorStop(0, '#1b1050'); g.addColorStop(1, '#0b0826'); x.fillStyle = g; x.fillRect(0, 0, S, S); }
+        const k = Math.min((S * scale) / img.width, (S * scale) / img.height), w = img.width * k, h = img.height * k;
+        x.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+        return c.toDataURL('image/png');
+      };
+      onPick(make(1, false), make(0.66, true));
+      URL.revokeObjectURL(img.src);
+    };
+    img.src = URL.createObjectURL(f);
+  };
+  return (
+    <>
+      <input ref={ref} type="file" accept="image/*" hidden onChange={e => { handle(e.target.files?.[0]); e.target.value = ''; }} />
+      <button type="button" className="btn btn-ghost" onClick={() => ref.current?.click()}>{label}</button>
+    </>
+  );
+}

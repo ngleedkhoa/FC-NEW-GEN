@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, Check, Send, Trash2, CalendarDays } from 'lucide-react';
-import { call, fmtDate, inRange, score, sortMatches, type Data, type Match } from '../lib';
+import { call, fmtDate, inRange, score, shortName, sortMatches, type Data, type Match } from '../lib';
 import { Avatar, Crest, DateFilter, Empty, Seg } from './ui';
 import { Hero } from './Hero';
 
@@ -74,7 +74,7 @@ function MatchCard({ m, data, reload, isAdmin }: { m: Match; data: Data; reload:
           </div>
         </div>
       </button>
-      <div className={`collapse ${open ? 'open' : ''}`}><div>{seen && <Details m={m} data={data} reload={reload} isAdmin={isAdmin} />}</div></div>
+      <div className={`reveal ${open ? 'open' : ''}`}><div>{seen && <Details m={m} data={data} reload={reload} isAdmin={isAdmin} />}</div></div>
     </article>
   );
 }
@@ -101,7 +101,7 @@ function Details({ m, data, reload, isAdmin }: { m: Match; data: Data; reload: (
 }
 
 function Goals({ m, data }: { m: Match; data: Data }) {
-  const name = (id: string | null) => data.players.find(p => p.id === id)?.name;
+  const name = (id: string | null) => { const n = data.players.find(p => p.id === id)?.name; return n ? shortName(n) : undefined; };
   return (
     <div className="grid sm:grid-cols-2 gap-6">
       {(['A', 'B'] as const).map(side => {

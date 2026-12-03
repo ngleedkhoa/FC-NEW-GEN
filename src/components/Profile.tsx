@@ -11,6 +11,7 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
   const [cur, setCur] = useState('');
   const [nu, setNu] = useState<string | null>(null);
   const [np, setNp] = useState('');
+  const [num, setNum] = useState(data.me?.number != null ? String(data.me.number) : '');
 
   const login = async () => {
     try { const r = await call<{ token: string }>('login', 'POST', { username: u, password: pw }); setPlayerToken(r.token); setPw(''); setMsg(null); reload(); }
@@ -27,6 +28,11 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
     const next = cur.includes(pos) ? cur.filter(x => x !== pos) : [...cur, pos];
     if (next.length > 3) { setMsg({ ok: false, t: 'Chọn tối đa 3 vị trí' }); return; }
     try { await call('me/positions', 'POST', { positions: next }); setMsg(null); reload(); } catch (e: any) { setMsg({ ok: false, t: e.message }); }
+  };
+
+  const saveNum = async (clear = false) => {
+    try { await call('me/number', 'POST', { number: clear ? null : num }); if (clear) setNum(''); setMsg({ ok: true, t: clear ? 'Đã bỏ số áo' : 'Đã lưu số áo' }); reload(); }
+    catch (e: any) { setMsg({ ok: false, t: e.message }); }
   };
 
   if (!me) {
@@ -69,6 +75,17 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
                 className={`min-h-11 rounded-xl border text-sm font-bold cursor-pointer transition-all duration-200 ${on ? 'bg-gradient-to-b from-violet-500 to-indigo-600 border-violet-300/60 text-white shadow-[0_3px_0_#3b1a9a]' : 'border-line text-mist hover:text-white hover:border-violet-400/50'}`}>{pos}</button>
             );
           })}
+        </div>
+      </div>
+
+      <div className="panel p-5 sm:p-6 mt-4">
+        <div className="eyebrow">Số áo yêu thích</div>
+        <p className="text-sm text-mist mt-1 mb-4">Chọn một số từ 0 đến 99.</p>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-28"><label className="label" htmlFor="num">Số áo</label>
+            <input id="num" className="field score !text-2xl text-center" type="number" inputMode="numeric" min={0} max={99} value={num} onChange={e => setNum(e.target.value.slice(0, 2))} /></div>
+          <button className="btn btn-primary" onClick={() => saveNum()}>Lưu số áo</button>
+          {me.number != null && <button className="btn btn-ghost" onClick={() => saveNum(true)}>Bỏ số áo</button>}
         </div>
       </div>
 

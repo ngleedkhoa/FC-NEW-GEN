@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
-export type Player = { id: string; name: string; avatarVer: number; username?: string; positions?: string[] };
+export type Player = { id: string; name: string; avatarVer: number; username?: string; positions?: string[]; number?: number | null };
 export const POSITIONS = ['GK', 'CB', 'RB', 'LB', 'CM', 'CDM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST', 'CF'];
 export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
 export type Goal = { id: string; side: 'A' | 'B'; scorer: string | null; assist: string | null };
@@ -119,4 +119,37 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, onSwipe: (dir: 1 | 
     el.addEventListener('touchend', end, { passive: true });
     return () => { el.removeEventListener('touchstart', start); el.removeEventListener('touchend', end); };
   }, [ref, enabled]);
+}
+
+/** "Phan Thiên Ân" -> "T. Ân"; "Nguyễn Lê Đăng Khoa" -> "Đ. Khoa" (chữ cái đầu của từ đứng trước tên + tên chính) */
+export function shortName(full: string) {
+  const w = full.normalize('NFC').trim().split(/\s+/).filter(Boolean);
+  if (w.length < 2) return w[0] || '';
+  return `${[...w[w.length - 2]][0].toLocaleUpperCase('vi')}. ${w[w.length - 1]}`;
+}
+
+/** Ẩn thanh điều hướng khi kéo xuống, hiện lại khi kéo lên */
+export function useHideOnScroll() {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY, tick = false;
+    const on = () => {
+      if (tick) return;
+      tick = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY, d = y - last;
+        if (y < 60) setHidden(false);
+        else if (d > 8) setHidden(true);
+        else if (d < -8) setHidden(false);
+        if (Math.abs(d) > 8 || y < 60) last = y;
+        tick = false;
+      });
+    };
+    const show = () => setHidden(false);
+    window.addEventListener('scroll', on, { passive: true });
+    window.addEventListener('hashchange', show);
+    window.addEventListener('focusin', show);
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('hashchange', show); window.removeEventListener('focusin', show); };
+  }, []);
+  return hidden;
 }

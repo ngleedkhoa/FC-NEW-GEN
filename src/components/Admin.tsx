@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Check, KeyRound, LogOut, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { call, fmtDate, norm, score, setAdminToken, sortMatches, today, useSwipe, type Data, type Goal, type Match, type Player } from '../lib';
-import { Avatar, Crest, Empty, ImagePicker, Modal, PageTitle, Seg } from './ui';
+import { Avatar, Crest, Empty, LogoPicker, Modal, PageTitle, Seg } from './ui';
 
 const TABS = [{ id: 'matches', label: 'Trận đấu' }, { id: 'players', label: 'Cầu thủ' }, { id: 'logo', label: 'Logo CLB' }] as const;
 type Tab = (typeof TABS)[number]['id'];
@@ -67,8 +67,11 @@ export function Admin({ data, reload }: { data: Data; reload: Reload }) {
           {tab === 'logo' && (
             <div className="panel p-5 sm:p-6 flex flex-wrap items-center gap-6">
               <div className="w-28 h-28 [&>*]:w-full! [&>*]:h-full!"><Crest own logoVer={data.logoVer} size={112} /></div>
-              <div className="space-y-3 min-w-0 flex-1"><p className="text-sm text-mist">Logo này hiện cho đội nhà ở mọi trận. Nên dùng ảnh vuông, nền trong suốt.</p>
-                <ImagePicker label="Chọn logo mới" mode="contain" onPick={async d => { await call('admin/logo', 'POST', { dataUrl: d }, true); reload(); }} /></div>
+              <img src={`/api/icon?v=${data.logoVer}`} alt="Icon ứng dụng" className="w-20 h-20 rounded-2xl border border-line" />
+              <div className="space-y-3 min-w-0 flex-1 basis-60">
+                <p className="text-sm text-mist">Logo này hiện cho đội nhà ở mọi trận, đồng thời là icon trên tab trình duyệt và icon khi thêm vào màn hình chính (ảnh vuông, nền trong suốt là đẹp nhất).</p>
+                <p className="text-xs text-mist">Máy đã thêm vào màn hình chính từ trước cần xóa và thêm lại để đổi icon.</p>
+                <LogoPicker label="Chọn logo mới" onPick={async (logo, icon) => { try { await call('admin/logo', 'POST', { dataUrl: logo, iconUrl: icon }, true); reload(); } catch (e: any) { alert(e.message); } }} /></div>
             </div>
           )}
         </div>
