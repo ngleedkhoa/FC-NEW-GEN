@@ -56,3 +56,5 @@ Thư mục `public/assets` chứa hai phần lấy từ bộ taste-skill: hiệu
 - **Đội Hình (Team of the Week)**: chọn tuần (hoặc từng trận), sân 5 hoặc sân 7 và sơ đồ; có thể kéo thả chỉnh tay.
 - **Chia Team**: chọn cầu thủ đi đá, chia hai đội cân bằng, bấm Chia lại để ra tổ hợp khác, chạm hai cầu thủ để đổi chỗ.
 - **Nhập trận** (admin): chọn loại trận, ngày, sân 5 hoặc sân 7, đội hình, bàn thắng, kiến tạo, penalty, phản lưới.
+
+- **Đội hình**: có 2 tab. Team of the Week (tự chọn theo phong độ) và Dream Team (tự chọn cầu thủ cho từng vị trí, chọn sân 5 hoặc 7, có nút Xuất ảnh PNG để đăng nhóm).

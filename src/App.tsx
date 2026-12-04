@@ -7,7 +7,7 @@ import { Players } from './components/Players';
 import { Form } from './components/Form';
 import { Profile } from './components/Profile';
 import { Admin } from './components/Admin';
-import { Lineup } from './components/Lineup';
+import { LineupHub } from './components/LineupHub';
 import { Teams } from './components/Teams';
 
 const NAV = [
@@ -71,7 +71,7 @@ export default function App() {
             )
           ) : page === 'players' ? <Players data={data} />
             : page === 'form' ? <Form data={data} />
-            : page === 'lineup' ? <Lineup data={data} />
+            : page === 'lineup' ? <LineupHub data={data} />
             : page === 'teams' ? <Teams data={data} />
             : page === 'profile' ? <Profile data={data} reload={reload} />
             : page === 'admin' ? <Admin data={data} reload={reload} />
