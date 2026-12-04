@@ -10,7 +10,7 @@ export function FutCard({ row, info, onOpen }: { row: Row; info: Info; onOpen: (
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <Ovr tier={info.tier} className="text-5xl" />
-          <div className="mt-2 flex items-center gap-1.5"><FormBadge grade={info.form} /><span className="text-[.68rem] text-mist">Phong độ</span></div>
+          <div className="mt-2 flex items-center gap-1.5"><FormBadge grade={info.form} /><span className="hidden sm:inline text-[.68rem] text-mist">Phong độ</span></div>
         </div>
         <Avatar p={p} size={70} tier={info.tier} animate={info.tier >= 8} />
       </div>
