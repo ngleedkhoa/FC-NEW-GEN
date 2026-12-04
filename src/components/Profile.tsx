@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { call, playerRows, POSITIONS, setPlayerToken, type Data } from '../lib';
 import { infoMap } from '../rules';
@@ -12,6 +12,9 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
   const [cur, setCur] = useState('');
   const [nu, setNu] = useState<string | null>(null);
   const [np, setNp] = useState('');
+  const [localPos, setLocalPos] = useState<string[] | null>(null);
+  const posSeq = useRef(0);
+  const posChain = useRef<Promise<unknown>>(Promise.resolve());
   const [num, setNum] = useState(data.me?.number != null ? String(data.me.number) : '');
 
   const login = async () => {
@@ -24,11 +27,17 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
       setCur(''); setNp(''); setNu(null); setMsg({ ok: true, t: 'Đã cập nhật thông tin' }); reload();
     } catch (e: any) { setMsg({ ok: false, t: e.message }); }
   };
-  const togglePos = async (pos: string) => {
-    const cur = me!.positions || [];
+  // Cập nhật giao diện ngay khi bấm, gửi lên máy chủ ở nền; lỗi thì hoàn tác
+  const togglePos = (pos: string) => {
+    const cur = localPos ?? me!.positions ?? [];
     const next = cur.includes(pos) ? cur.filter(x => x !== pos) : [...cur, pos];
     if (next.length > 3) { setMsg({ ok: false, t: 'Chỉ chọn tối đa 3 vị trí, hãy bỏ một vị trí trước' }); return; }
-    try { await call('me/positions', 'POST', { positions: next }); setMsg(null); reload(); } catch (e: any) { setMsg({ ok: false, t: e.message }); }
+    setMsg(null); setLocalPos(next);
+    const seq = ++posSeq.current;
+    // gửi tuần tự để lần bấm sau luôn ghi đè lần bấm trước
+    posChain.current = posChain.current.catch(() => {}).then(() => call('me/positions', 'POST', { positions: next }))
+      .then(() => { if (seq === posSeq.current) return Promise.resolve(reload()).then(() => setLocalPos(null)); })
+      .catch((e: any) => { if (seq === posSeq.current) { setLocalPos(null); setMsg({ ok: false, t: e.message }); } });
   };
 
   const saveNum = async (clear = false) => {
@@ -52,7 +61,7 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
 
   const r = playerRows([me], data.matches)[0];
   const info = infoMap([me], data.matches).get(me.id)!;
-  const mine = me.positions || [];
+  const mine = localPos ?? me.positions ?? [];
   return (
     <section className="max-w-2xl mx-auto">
       <PageTitle title={me.name} right={<button className="btn btn-ghost" onClick={() => { setPlayerToken(null); reload(); }}><LogOut size={15} />Đăng xuất</button>} />
@@ -75,7 +84,7 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
             const on = mine.includes(pos);
             return (
               <button key={pos} type="button" aria-pressed={on} onClick={() => togglePos(pos)}
-                className={`relative min-h-11 rounded-xl border text-sm font-bold cursor-pointer transition-all duration-200 ${on ? 'bg-gradient-to-b from-violet-500 to-indigo-600 border-violet-300/60 text-white shadow-[0_6px_14px_-4px_rgba(91,61,245,.65)]' : 'border-line text-mist hover:text-white hover:border-violet-400/50'}`}>
+                className={`relative min-h-11 rounded-xl border text-sm font-bold cursor-pointer touch-manipulation transition-colors duration-150 ${on ? 'bg-gradient-to-b from-violet-500 to-indigo-600 border-violet-300/60 text-white shadow-[0_6px_14px_-4px_rgba(91,61,245,.65)]' : 'border-line text-mist hover:text-white hover:border-violet-400/50'}`}>
                 {pos}{on && <span className="absolute -top-1.5 -right-1.5 w-5 h-5 grid place-items-center rounded-full bg-white text-[#2a1a85] text-[.68rem] font-extrabold">{mine.indexOf(pos) + 1}</span>}
               </button>
             );

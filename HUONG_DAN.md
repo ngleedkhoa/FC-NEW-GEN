@@ -52,7 +52,7 @@ Thư mục `public/assets` chứa hai phần lấy từ bộ taste-skill: hiệu
 ## Tính năng chính
 - **Cầu thủ**: dạng Thẻ (kiểu FUT, khung avatar theo Overall 6X–9X) hoặc Bảng thống kê (PL, G, A, G+A). Mục Thủ môn dành cho cầu thủ có vị trí GK.
 - **Vị trí**: mỗi cầu thủ chọn 3 vị trí ưu tiên theo thứ tự ở mục Cá Nhân.
-- **Overall và phong độ**: máy chủ và trình duyệt tự tính từ kết quả các trận, không hiển thị công thức. Admin đặt Overall khởi điểm của từng cầu thủ (tab Cầu thủ, mặc định 7X), hoặc chọn "Chỉnh tay" để cố định Overall. Khi thêm/sửa trận, mục 5 cho phép ghi đè điểm trận của từng cầu thủ (để trống = tự tính); phong độ tự cập nhật theo điểm đó. Trong đội hình từng trận, tên rút gọn (T. Ân) kèm vòng tròn điểm: từ 7 xanh lá, dưới 7 cam, dưới 6 đỏ, cao nhất trận xanh dương kèm ngôi sao.
+- **Overall và phong độ**: máy chủ và trình duyệt tự tính từ kết quả các trận, không hiển thị công thức. Admin đặt Overall khởi điểm của từng cầu thủ (tab Cầu thủ, mặc định 7X), hoặc chọn "Đặt mốc" (ví dụ 8X): Overall lấy mốc đó làm điểm xuất phát, các trận sau đó vẫn tự thăng giáng. Khi thêm/sửa trận, mục 5 cho phép ghi đè điểm trận của từng cầu thủ (để trống = tự tính); phong độ tự cập nhật theo điểm đó. Trong đội hình từng trận, tên rút gọn (T. Ân) kèm vòng tròn điểm: từ 7 xanh lá, dưới 7 cam, dưới 6 đỏ, cao nhất trận xanh dương kèm ngôi sao.
 - **Đội Hình (Team of the Week)**: chọn tuần (hoặc từng trận), sân 5 hoặc sân 7 và sơ đồ; có thể kéo thả chỉnh tay.
 - **Chia Team**: chọn cầu thủ đi đá, chia hai đội cân bằng, bấm Chia lại để ra tổ hợp khác, chạm hai cầu thủ để đổi chỗ.
 - **Nhập trận** (admin): chọn loại trận, ngày, sân 5 hoặc sân 7, đội hình, bàn thắng, kiến tạo, penalty, phản lưới.

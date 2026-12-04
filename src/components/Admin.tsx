@@ -98,7 +98,7 @@ function PlayersAdmin({ data, reload }: { data: Data; reload: Reload }) {
               <Avatar p={p} size={40} />
               <div className="flex-1 min-w-[8rem]"><div className="font-semibold break-words">{p.name}</div><div className="text-xs text-mist break-all">@{p.username}{p.positions?.length ? ` · ${p.positions.join(' ')}` : ''}</div></div>
               <TierControl p={p} data={data} onSet={t => run(() => call(`admin/players/${p.id}`, 'PUT', { startTier: t }, true), `Đã đặt Overall khởi điểm của ${p.name} là ${t}X`)}
-                onManual={t => run(() => call(`admin/players/${p.id}`, 'PUT', { manualTier: t }, true), t ? `Đã chỉnh tay Overall của ${p.name} thành ${t}X` : `${p.name} quay lại Overall tự động`)} />
+                onManual={t => run(() => call(`admin/players/${p.id}`, 'PUT', { manualTier: t }, true), t ? `Đã đặt mốc Overall của ${p.name} là ${t}X, các trận sau vẫn tự thăng giáng` : `Đã bỏ mốc Overall của ${p.name}`)} />
               <div className="flex gap-2 ml-auto">
                 <button className="btn btn-ghost !px-3" aria-label={`Đổi tên ${p.name}`} onClick={() => { const n = prompt('Tên mới', p.name); if (n) run(() => call(`admin/players/${p.id}`, 'PUT', { name: n }, true)); }}><Pencil size={15} /></button>
                 <button className="btn btn-ghost !px-3" aria-label={`Đặt lại mật khẩu ${p.name}`} onClick={() => confirm(`Đặt lại mật khẩu của ${p.name} về fcnewgen123?`) && run(() => call(`admin/players/${p.id}/reset`, 'POST', {}, true), 'Đã đặt lại mật khẩu')}><KeyRound size={15} /></button>
@@ -122,8 +122,8 @@ function TierControl({ p, data, onSet, onManual }: { p: Player; data: Data; onSe
         {[6, 7, 8, 9].map(t => <option key={t} value={t}>Khởi điểm {t}X</option>)}
       </select>
       <select className="field !w-auto !py-1" aria-label={`Overall thủ công của ${p.name}`} value={p.manualTier ?? ''} onChange={e => onManual(e.target.value ? Number(e.target.value) : null)}>
-        <option value="">Overall tự động</option>
-        {[6, 7, 8, 9].map(t => <option key={t} value={t}>Chỉnh tay {t}X</option>)}
+        <option value="">Không đặt mốc (tự động)</option>
+        {[6, 7, 8, 9].map(t => <option key={t} value={t}>Đặt mốc {t}X</option>)}
       </select>
     </div>
   );

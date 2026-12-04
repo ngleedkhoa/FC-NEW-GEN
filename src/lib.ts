@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
-export type Player = { id: string; name: string; avatarVer: number; username?: string; positions?: string[]; number?: number | null; formAdj?: number; startTier?: number; manualTier?: number | null };
+export type Player = { id: string; name: string; avatarVer: number; username?: string; positions?: string[]; number?: number | null; formAdj?: number; startTier?: number; manualTier?: number | null; manualAt?: number | null };
 export const POSITIONS = ['GK', 'CB', 'RB', 'LB', 'CM', 'CDM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST', 'CF'];
 export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
 export type Goal = { id: string; side: 'A' | 'B'; kind?: 'normal' | 'pen' | 'og'; scorer: string | null; assist: string | null };

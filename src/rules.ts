@@ -78,9 +78,10 @@ export function currentForm(entries: Entry[]): Grade | null {
 }
 
 /** Thăng/giáng hạng theo tích lũy tối đa 3 trận gần nhất kể từ lần đổi hạng trước */
-export function tierFor(start: number, entries: Entry[], manual?: number | null): number {
-  if (manual && manual >= 6 && manual <= 9) return manual;
+export function tierFor(start: number, entries: Entry[], manual?: number | null, manualAt?: number | null): number {
   let tier = Math.max(6, Math.min(9, start || 7));
+  // Admin đặt mốc Overall: lấy mốc đó làm điểm xuất phát, chỉ tính các trận tạo sau thời điểm đặt
+  if (manual && manual >= 6 && manual <= 9) { tier = manual; entries = entries.filter(e => e.createdAt > (manualAt || 0)); }
   let acc: Grade[] = [];
   for (const e of entries) {
     acc.push(e.grade); if (acc.length > 3) acc.shift();
@@ -95,7 +96,7 @@ export type Info = { tier: number; form: Grade | null; played: number; g: number
 export function infoMap(players: Player[], matches: Match[]): Map<string, Info> {
   return new Map(players.map(p => {
     const entries = entriesFor(p, matches);
-    return [p.id, { tier: tierFor(p.startTier ?? 7, entries, p.manualTier), form: currentForm(entries), played: entries.length, g: entries.reduce((n, e) => n + e.g, 0), a: entries.reduce((n, e) => n + e.a, 0), entries }];
+    return [p.id, { tier: tierFor(p.startTier ?? 7, entries, p.manualTier, p.manualAt), form: currentForm(entries), played: entries.length, g: entries.reduce((n, e) => n + e.g, 0), a: entries.reduce((n, e) => n + e.a, 0), entries }];
   }));
 }
 
