@@ -159,3 +159,15 @@ export function LogoPicker({ label, onPick }: { label: string; onPick: (logo: st
     </>
   );
 }
+
+const GRADE_STYLE = {
+  S: 'bg-amber-400/20 text-amber-200 border-amber-300/50',
+  A: 'bg-violet-500/25 text-violet-100 border-violet-300/50',
+  B: 'bg-blue-500/20 text-blue-100 border-blue-400/45',
+  C: 'bg-slate-500/25 text-slate-200 border-slate-400/40',
+  D: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
+} as const;
+/** Huy hiệu phong độ S A B C D */
+export function FormBadge({ grade, title }: { grade: keyof typeof GRADE_STYLE; title?: string }) {
+  return <span title={title} aria-label={`Phong độ ${grade}`} className={`tag ${GRADE_STYLE[grade]} !px-3 !text-sm !font-extrabold`}><span>{grade}</span></span>;
+}

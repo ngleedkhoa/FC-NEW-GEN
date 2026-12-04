@@ -59,3 +59,9 @@ Thư mục `public/assets` chứa hai phần lấy từ bộ taste-skill: hiệu
 - **Derby**: đối thủ là đội ngoài nhưng có cầu thủ của CLB; bàn của người ngoài ghi chung là "Đối thủ". Trận Derby được tính chung vào Kèo (bộ lọc Kèo, bảng cầu thủ và Phong độ đội), thẻ trận vẫn gắn nhãn Derby.
 - **Nội bộ**: hai đội đều là cầu thủ của CLB.
 - Mỗi bàn có thể là Bàn thắng, Penalty (P) hoặc Phản lưới (OG). Phản lưới được tính cho đội còn lại, không tính bàn hay kiến tạo cho ai; hiện "Tên (OG)" ở đội phản lưới, đội đối thủ hiện "OG".
+
+## Random chia đội, Thủ môn, Phong độ
+- **Đội Hình → Random**: ai cũng dùng được (không cần đăng nhập). Chọn cầu thủ sẽ đá rồi bấm Random để chia hai đội đều nhau (chênh tối đa 1 người, thủ môn GK chia đều). Có tùy chọn "Cân bằng theo phong độ" và nút sao chép kết quả.
+- **Cầu thủ → Thủ môn**: chỉ hiện cầu thủ có vị trí GK. Cột Sạch lưới (nhiều nhất xếp trên), Bàn thua (ít nhất xếp trên), Tỉ lệ thắng (cao nhất xếp trên); bấm tiêu đề cột để đổi cách xếp.
+- **Phong độ S A B C D**: tính từ tối đa 6 trận gần nhất trong 8 tuần (trận mới tính nặng hơn). Ít ra sân thì điểm thấp hơn; mỗi tuần không ra sân trừ 8 điểm (tối đa 40), ra sân lại thì hết bị trừ. Ngưỡng: S từ 78, A từ 62, B từ 46, C từ 30, còn lại D.
+- **Admin chỉnh phong độ**: tab Cầu thủ, chọn hạng ở cạnh tên. Hệ thống giữ chênh lệch đó cho tới khi chọn "Tự động" (phong độ vẫn bị trừ theo tuần nếu cầu thủ nghỉ).

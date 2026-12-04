@@ -121,22 +121,24 @@ export function bestLineup(slots: Slot[], players: Player[], stats: Map<string, 
   return res;
 }
 
-/** Đội hình ngẫu nhiên nhưng vẫn ưu tiên đúng vị trí yêu thích */
-export function randomLineup(slots: Slot[], players: Player[]): (string | null)[] {
-  const res: (string | null)[] = slots.map(() => null);
-  const used = new Set<string>();
-  const order = slots.map((_, i) => i).sort(() => Math.random() - 0.5);
-  order.sort((a, b) => (a === 0 ? -1 : b === 0 ? 1 : 0));
-  for (const si of order) {
-    let c = players.filter(p => !used.has(p.id));
-    if (si === 0 && c.some(p => p.positions?.includes('GK'))) c = c.filter(p => p.positions?.includes('GK')); // thủ môn: chỉ chọn người thích GK nếu có
-    if (!c.length) break;
-    const w = c.map(p => Math.pow(compat(slots[si].code, p.positions), 2) + 0.02);
-    let r = Math.random() * w.reduce((a, b) => a + b, 0), k = 0;
-    while (k < c.length - 1 && (r -= w[k]) > 0) k++;
-    res[si] = c[k].id; used.add(c[k].id);
+/**
+ * Chia hai đội đều nhau (chênh tối đa 1 người). Thủ môn (GK) được chia đều hai bên.
+ * balanced = true: cân bằng theo điểm phong độ (xếp rắn), vẫn có độ ngẫu nhiên.
+ */
+export function splitTeams(ids: string[], players: Player[], scores: Map<string, number>, balanced: boolean): { a: string[]; b: string[] } {
+  const shuffle = <T,>(x: T[]) => { const r = [...x]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+  const a: string[] = [], b: string[] = [];
+  if (balanced) {
+    const order = shuffle(ids).map(id => ({ id, v: (scores.get(id) || 0) + Math.random() * 10 })).sort((x, y) => y.v - x.v);
+    order.forEach((o, i) => (i % 4 === 0 || i % 4 === 3 ? a : b).push(o.id));
+  } else {
+    const isGk = (id: string) => !!players.find(p => p.id === id)?.positions?.includes('GK');
+    const gks = shuffle(ids.filter(isGk)), rest = shuffle(ids.filter(id => !isGk(id)));
+    const first = Math.random() < 0.5;
+    gks.forEach((id, i) => ((i % 2 === 0) === first ? a : b).push(id));
+    for (const id of rest) (a.length < b.length ? a : b.length < a.length ? b : Math.random() < 0.5 ? a : b).push(id);
   }
-  return res;
+  return Math.random() < 0.5 ? { a, b } : { a: b, b: a };
 }
 
 /** Xếp ngẫu nhiên lại các cầu thủ đang có vào các vị trí (thủ môn ưu tiên người thích GK) */

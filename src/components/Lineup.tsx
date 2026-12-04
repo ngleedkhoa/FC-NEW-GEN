@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState, type PointerEvent as RPointerEvent } from 'react';
 import { ChevronLeft, ChevronRight, RefreshCw, RotateCcw, Shuffle } from 'lucide-react';
 import { fmtDate, inRange, shortName, type Data, type Player } from '../lib';
-import { FORMATIONS, addDays, bestLineup, buildSlots, collect, compat, randomLineup, rating, shuffleAssign, weekStart, type Size } from '../lineup';
+import { FORMATIONS, addDays, bestLineup, buildSlots, collect, compat, rating, shuffleAssign, weekStart, type Size } from '../lineup';
 import { Avatar, DateFilter, Empty, PageTitle, Seg } from './ui';
+import { RandomTeams } from './RandomTeams';
 
 type Mode = 'best' | 'random' | 'week';
 type Assign = (string | null)[];
 
 const MODE_TEXT: Record<Mode, string> = {
   best: 'Chọn những cầu thủ có điểm cao nhất, xếp đúng vị trí yêu thích. Điểm được chấm tự động từ bàn thắng, kiến tạo, kết quả trận và hàng thủ.',
-  random: 'Chọn ngẫu nhiên nhưng vẫn ưu tiên cho mỗi người đá đúng vị trí yêu thích.',
+  random: 'Chọn những cầu thủ sẽ đá, bấm Random để chia thành hai đội đều nhau cho trận nội bộ.',
   week: 'Những cầu thủ nổi bật nhất trong tuần (thứ Hai đến Chủ nhật), chấm điểm chỉ từ các trận của tuần đó.',
 };
 
@@ -40,7 +41,6 @@ export function Lineup({ data }: { data: Data }) {
   // chữ ký dữ liệu: dữ liệu tải lại mỗi 30 giây không được làm đổi đội hình đang xem
   const sig = useMemo(() => JSON.stringify([data.matches.map(m => [m.id, m.date, m.goals.length]), data.players.map(p => [p.id, p.positions])]), [data]);
   const generated = useMemo<Assign>(() => {
-    if (mode === 'random') return randomLineup(slots, data.players);
     return bestLineup(slots, data.players, stats, seed, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, slots, seed, from, to, week, sig]);
@@ -112,8 +112,9 @@ export function Lineup({ data }: { data: Data }) {
     <section>
       <PageTitle title="Đội hình" />
       <div className="space-y-3 mb-5">
-        <Seg full value={mode} onChange={m => { setMode(m); setSeed(0); }} options={[{ id: 'best', label: 'Tiêu biểu' }, { id: 'random', label: 'Ngẫu nhiên' }, { id: 'week', label: 'Đội hình của tuần' }]} />
+        <Seg full value={mode} onChange={m => { setMode(m); setSeed(0); }} options={[{ id: 'best', label: 'Tiêu biểu' }, { id: 'random', label: 'Random' }, { id: 'week', label: 'Đội hình của tuần' }]} />
         <p className="text-sm text-mist">{MODE_TEXT[mode]}</p>
+        {mode !== 'random' && (<>
         <div className="grid sm:grid-cols-[auto_1fr] gap-3">
           <Seg value={String(size)} onChange={v => { setSize(Number(v) as Size); setFid(''); }} options={[{ id: '5', label: 'Sân 5' }, { id: '7', label: 'Sân 7' }]} />
           <Seg full value={formation.id} onChange={setFid} options={FORMATIONS[size].map(f => ({ id: f.id, label: f.id }))} />
@@ -131,8 +132,10 @@ export function Lineup({ data }: { data: Data }) {
           <button className="btn btn-ghost" onClick={() => setAssign(shuffleAssign(slots, assign, data.players))}><Shuffle size={15} />Xếp vị trí ngẫu nhiên</button>
           {custom && <button className="btn btn-ghost" onClick={() => setCustom(null)}><RotateCcw size={15} />Đặt lại</button>}
         </div>
+        </>)}
       </div>
 
+      {mode === 'random' ? <RandomTeams data={data} /> : (<>
       {filled === 0 && <p className="mb-4 text-sm text-amber-200" role="status">Chưa có cầu thủ nào ra sân trong khoảng này, hãy chọn kỳ khác hoặc tự kéo cầu thủ từ ghế dự bị vào sân.</p>}
       <div className="grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)] gap-5 items-start">
         <div data-noswipe onPointerDown={onDown} className="pitch-wrap select-none">
@@ -205,6 +208,7 @@ export function Lineup({ data }: { data: Data }) {
           </div>
         </div>
       </div>
+      </>)}
     </section>
   );
 }

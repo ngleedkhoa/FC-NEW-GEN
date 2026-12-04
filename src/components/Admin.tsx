@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { Check, KeyRound, LogOut, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { call, fmtDate, norm, score, setAdminToken, sortMatches, today, useSwipe, type Data, type Goal, type Match, type Player } from '../lib';
-import { Avatar, Crest, Empty, LogoPicker, Modal, PageTitle, Seg, TypeTag } from './ui';
+import { adjForGrade, formFor, GRADES, type Grade } from '../form';
+import { Avatar, Crest, Empty, FormBadge, LogoPicker, Modal, PageTitle, Seg, TypeTag } from './ui';
 
 const TABS = [{ id: 'matches', label: 'Trận đấu' }, { id: 'players', label: 'Cầu thủ' }, { id: 'logo', label: 'Logo CLB' }] as const;
 type Tab = (typeof TABS)[number]['id'];
@@ -96,6 +97,7 @@ function PlayersAdmin({ data, reload }: { data: Data; reload: Reload }) {
             <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
               <Avatar p={p} size={40} />
               <div className="flex-1 min-w-[8rem]"><div className="font-semibold break-words">{p.name}</div><div className="text-xs text-mist break-all">@{p.username}{p.positions?.length ? ` · ${p.positions.join(' ')}` : ''}</div></div>
+              <FormControl p={p} data={data} onSet={g => run(() => call(`admin/players/${p.id}`, 'PUT', { formAdj: g === 'auto' ? 0 : adjForGrade(g, formFor(p.id, data.matches, 0, today()).auto) }, true), g === 'auto' ? 'Đã trả phong độ về tự động' : `Đã chỉnh phong độ ${p.name} thành ${g}`)} />
               <div className="flex gap-2 ml-auto">
                 <button className="btn btn-ghost !px-3" aria-label={`Đổi tên ${p.name}`} onClick={() => { const n = prompt('Tên mới', p.name); if (n) run(() => call(`admin/players/${p.id}`, 'PUT', { name: n }, true)); }}><Pencil size={15} /></button>
                 <button className="btn btn-ghost !px-3" aria-label={`Đặt lại mật khẩu ${p.name}`} onClick={() => confirm(`Đặt lại mật khẩu của ${p.name} về fcnewgen123?`) && run(() => call(`admin/players/${p.id}/reset`, 'POST', {}, true), 'Đã đặt lại mật khẩu')}><KeyRound size={15} /></button>
@@ -105,6 +107,20 @@ function PlayersAdmin({ data, reload }: { data: Data; reload: Reload }) {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** Admin chỉnh phong độ: chọn hạng, hệ thống giữ chênh lệch đó cho đến khi chọn Tự động */
+function FormControl({ p, data, onSet }: { p: Player; data: Data; onSet: (g: Grade | 'auto') => void }) {
+  const f = formFor(p.id, data.matches, p.formAdj || 0, today());
+  return (
+    <div className="flex items-center gap-2">
+      <FormBadge grade={f.grade} title={`${f.score} điểm`} />
+      <select className="field !w-auto !py-1" aria-label={`Chỉnh phong độ ${p.name}`} value={f.adj !== 0 ? f.grade : 'auto'} onChange={e => onSet(e.target.value as Grade | 'auto')}>
+        <option value="auto">Tự động</option>
+        {GRADES.map(x => <option key={x.g} value={x.g}>{x.g}</option>)}
+      </select>
     </div>
   );
 }

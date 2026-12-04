@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { LogOut } from 'lucide-react';
-import { call, playerRows, POSITIONS, setPlayerToken, type Data } from '../lib';
-import { Avatar, ImagePicker, PageTitle } from './ui';
+import { call, playerRows, POSITIONS, setPlayerToken, today, type Data } from '../lib';
+import { formFor } from '../form';
+import { Avatar, FormBadge, ImagePicker, PageTitle } from './ui';
 
 export function Profile({ data, reload }: { data: Data; reload: () => void }) {
   const me = data.me;
@@ -50,6 +51,7 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
   }
 
   const r = playerRows([me], data.matches)[0];
+  const form = formFor(me.id, data.matches, me.formAdj || 0, today());
   const mine = me.positions || [];
   return (
     <section className="max-w-2xl mx-auto">
@@ -60,6 +62,7 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
           <div className="grid grid-cols-3 gap-3 text-center mb-4">
             {[['Trận', r.played], ['Bàn thắng', r.goals], ['Kiến tạo', r.assists]].map(([l, v]) => <div key={l as string}><div className="score text-4xl">{v}</div><div className="text-xs text-mist mt-1">{l}</div></div>)}
           </div>
+          <p className="flex items-center gap-2 mb-4 text-sm text-mist"><FormBadge grade={form.grade} title={`${form.score} điểm`} />Phong độ hiện tại. Ra sân đều để giữ phong độ.</p>
           <ImagePicker label="Tải ảnh đại diện từ máy" onPick={async d => { try { await call('me/avatar', 'POST', { dataUrl: d }); reload(); } catch (e: any) { setMsg({ ok: false, t: e.message }); } }} />
         </div>
       </div>

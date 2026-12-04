@@ -2,10 +2,11 @@ import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { topMates } from '../lineup';
 import type { Match, Player, Row } from '../lib';
-import { Avatar } from './ui';
+import type { FormInfo } from '../form';
+import { Avatar, FormBadge } from './ui';
 
 /** Thẻ cầu thủ: nổi lên và xoay vào, thống kê bên trái, avatar bên phải */
-export function PlayerCard({ row, matches, players, onClose }: { row: Row; matches: Match[]; players: Player[]; onClose: () => void }) {
+export function PlayerCard({ row, form, matches, players, onClose }: { row: Row; form: FormInfo; matches: Match[]; players: Player[]; onClose: () => void }) {
   const { p } = row;
   const tilt = useRef<HTMLDivElement>(null);
   const mates = topMates(p.id, matches).slice(0, 3);
@@ -45,6 +46,10 @@ export function PlayerCard({ row, matches, players, onClose }: { row: Row; match
                   {(p.positions || []).map(x => <span key={x} className="tag bg-violet-500/20 text-violet-100 border-violet-400/45"><span>{x}</span></span>)}
                   {p.number == null && !p.positions?.length && <span className="text-xs text-mist">Chưa chọn số áo và vị trí</span>}
                 </div>
+                <p className="flex items-center gap-2 mt-3 text-sm text-mist">
+                  <FormBadge grade={form.grade} title={`${form.score} điểm`} />
+                  <span>Phong độ · {form.played8w} trận trong 8 tuần · {form.weeksSince === null ? 'chưa ra sân' : form.weeksSince === 0 ? 'đã ra sân tuần này' : `${form.weeksSince} tuần chưa ra sân`}{form.adj !== 0 ? ' · admin đã chỉnh' : ''}</span>
+                </p>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 mt-5">
                   {stats.map(([l, v], i) => (
                     <div key={l} className="pc-stat" style={{ ['--i' as any]: i }}>
