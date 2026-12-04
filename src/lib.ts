@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
-export type Player = { id: string; name: string; avatarVer: number; username?: string; positions?: string[]; number?: number | null; formAdj?: number };
+export type Player = { id: string; name: string; avatarVer: number; username?: string; positions?: string[]; number?: number | null; formAdj?: number; startTier?: number };
 export const POSITIONS = ['GK', 'CB', 'RB', 'LB', 'CM', 'CDM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST', 'CF'];
 export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
 export type Goal = { id: string; side: 'A' | 'B'; kind?: 'normal' | 'pen' | 'og'; scorer: string | null; assist: string | null };
 export type Match = {
-  id: string; type: 'noibo' | 'keo' | 'derby'; date: string; createdAt: number;
+  id: string; type: 'noibo' | 'keo' | 'derby'; date: string; createdAt: number; size?: 5 | 7;
   teamA: { name: string; players: string[] }; teamB: { name: string; players: string[] };
   goals: Goal[];
 };

@@ -46,7 +46,7 @@ function MatchCard({ m, i, data, reload, isAdmin }: { m: Match; i: number; data:
         <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-2.5 bg-black/25 border-b border-line text-xs">
           <div className="flex items-center gap-3 min-w-0">
             <TypeTag type={m.type} />
-            <span className="flex items-center gap-1.5 text-mist"><CalendarDays size={13} aria-hidden />{fmtDate(m.date)}</span>
+            <span className="flex items-center gap-1.5 text-mist"><CalendarDays size={13} aria-hidden />{fmtDate(m.date)}{m.size ? ` · Sân ${m.size}` : ''}</span>
           </div>
           {res && <span className={`tag ${res.c}`}><span>{res.t}</span></span>}
         </div>
@@ -121,13 +121,13 @@ function Goals({ m, data }: { m: Match; data: Data }) {
   const hasSpecial = m.goals.some(g => g.kind === 'pen' || g.kind === 'og');
   return (
     <div>
-      <div className="grid sm:grid-cols-2 gap-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-6">
         {(['A', 'B'] as const).map(side => {
           const team = side === 'A' ? m.teamA : m.teamB;
           const goals = m.goals.filter(g => g.side === side);
           return (
             <div key={side} className="min-w-0">
-              <div className="eyebrow mb-3 break-words">{team.name} · {side === 'A' ? s.a : s.b} bàn</div>
+              <div className="eyebrow mb-3 break-words text-[.82rem]">{team.name} · {side === 'A' ? s.a : s.b} bàn</div>
               {goals.length === 0 ? <p className="text-sm text-mist/70">Không có bàn thắng ghi tên</p> : (
                 <ul className="space-y-3">{goals.map((g, k) => <GoalRow key={g.id} g={g} data={data} idx={k} />)}</ul>
               )}
@@ -153,7 +153,7 @@ function Lineup({ m, data }: { m: Match; data: Data }) {
     </div>
   );
   return (
-    <div className="grid sm:grid-cols-2 gap-6">
+    <div className="grid grid-cols-2 gap-3 sm:gap-6">
       {block(m.teamA.name, m.teamA.players, 'Chưa có đội hình')}
       {m.type !== 'keo' && block(m.teamB.name, m.teamB.players, 'Không có cầu thủ của CLB')}
     </div>

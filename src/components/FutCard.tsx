@@ -1,0 +1,31 @@
+import type { Row } from '../lib';
+import type { Info } from '../rules';
+import { Avatar, FormBadge, Ovr } from './ui';
+
+/** Thẻ cầu thủ kiểu FUT: Overall lớn, phong độ hiện tại, avatar có khung theo hạng, 3 vị trí ưu tiên, PL / G / A */
+export function FutCard({ row, info, onOpen }: { row: Row; info: Info; onOpen: () => void }) {
+  const { p } = row;
+  return (
+    <button type="button" onClick={onOpen} aria-label={`Xem hồ sơ ${p.name}`} className={`fut t${info.tier}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <Ovr tier={info.tier} className="text-5xl" />
+          <div className="mt-2 flex items-center gap-1.5"><FormBadge grade={info.form} /><span className="text-[.68rem] text-mist">Phong độ</span></div>
+        </div>
+        <Avatar p={p} size={70} tier={info.tier} animate={info.tier >= 8} />
+      </div>
+      <div className="min-w-0">
+        <div className="font-bold text-base leading-snug break-words">{p.name}</div>
+        <div className="flex flex-wrap gap-1 mt-1.5 min-h-[1.6rem]">
+          {(p.positions || []).slice(0, 3).map(x => <span key={x} className="tag bg-violet-500/20 text-violet-100 border-violet-400/45 !text-[.68rem]"><span>{x}</span></span>)}
+          {!p.positions?.length && <span className="text-xs text-mist">Chưa chọn vị trí</span>}
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-1.5">
+        {([['PL', row.played], ['G', row.goals], ['A', row.assists]] as const).map(([l, v]) => (
+          <div key={l} className="fut-stat"><div className="score text-2xl">{v}</div><div className="text-[.68rem] font-semibold text-mist">{l}</div></div>
+        ))}
+      </div>
+    </button>
+  );
+}

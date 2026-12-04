@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { LogOut } from 'lucide-react';
-import { call, playerRows, POSITIONS, setPlayerToken, today, type Data } from '../lib';
-import { formFor } from '../form';
-import { Avatar, FormBadge, ImagePicker, PageTitle } from './ui';
+import { call, playerRows, POSITIONS, setPlayerToken, type Data } from '../lib';
+import { infoMap } from '../rules';
+import { Avatar, FormBadge, ImagePicker, Ovr, PageTitle } from './ui';
 
 export function Profile({ data, reload }: { data: Data; reload: () => void }) {
   const me = data.me;
@@ -27,7 +27,7 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
   const togglePos = async (pos: string) => {
     const cur = me!.positions || [];
     const next = cur.includes(pos) ? cur.filter(x => x !== pos) : [...cur, pos];
-    if (next.length > 3) { setMsg({ ok: false, t: 'Chọn tối đa 3 vị trí' }); return; }
+    if (next.length > 3) { setMsg({ ok: false, t: 'Chỉ chọn tối đa 3 vị trí, hãy bỏ một vị trí trước' }); return; }
     try { await call('me/positions', 'POST', { positions: next }); setMsg(null); reload(); } catch (e: any) { setMsg({ ok: false, t: e.message }); }
   };
 
@@ -51,31 +51,33 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
   }
 
   const r = playerRows([me], data.matches)[0];
-  const form = formFor(me.id, data.matches, me.formAdj || 0, today());
+  const info = infoMap([me], data.matches).get(me.id)!;
   const mine = me.positions || [];
   return (
     <section className="max-w-2xl mx-auto">
       <PageTitle title={me.name} right={<button className="btn btn-ghost" onClick={() => { setPlayerToken(null); reload(); }}><LogOut size={15} />Đăng xuất</button>} />
       <div className="panel p-5 sm:p-6 flex flex-wrap items-center gap-5">
-        <Avatar p={me} size={88} />
+        <Avatar p={me} size={88} tier={info.tier} animate />
         <div className="flex-1 min-w-[200px]">
           <div className="grid grid-cols-3 gap-3 text-center mb-4">
-            {[['Trận', r.played], ['Bàn thắng', r.goals], ['Kiến tạo', r.assists]].map(([l, v]) => <div key={l as string}><div className="score text-4xl">{v}</div><div className="text-xs text-mist mt-1">{l}</div></div>)}
+            {[['PL', r.played], ['G', r.goals], ['A', r.assists]].map(([l, v]) => <div key={l as string}><div className="score text-4xl">{v}</div><div className="text-xs text-mist mt-1">{l}</div></div>)}
           </div>
-          <p className="flex items-center gap-2 mb-4 text-sm text-mist"><FormBadge grade={form.grade} title={`${form.score} điểm`} />Phong độ hiện tại. Ra sân đều để giữ phong độ.</p>
+          <p className="flex items-center gap-3 mb-4"><Ovr tier={info.tier} className="text-4xl" /><span className="flex items-center gap-2 text-sm text-mist"><FormBadge grade={info.form} />Phong độ hiện tại</span></p>
           <ImagePicker label="Tải ảnh đại diện từ máy" onPick={async d => { try { await call('me/avatar', 'POST', { dataUrl: d }); reload(); } catch (e: any) { setMsg({ ok: false, t: e.message }); } }} />
         </div>
       </div>
 
       <div className="panel p-5 sm:p-6 mt-4">
         <div className="eyebrow">Vị trí yêu thích</div>
-        <p className="text-sm text-mist mt-1 mb-4">Chọn tối đa 3 vị trí, bấm lần nữa để bỏ chọn.</p>
+        <p className="text-sm text-mist mt-1 mb-4">Chọn 3 vị trí theo thứ tự ưu tiên: vị trí bấm đầu tiên là ưu tiên 1. Bấm lần nữa để bỏ chọn.</p>
         <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
           {POSITIONS.map(pos => {
             const on = mine.includes(pos);
             return (
               <button key={pos} type="button" aria-pressed={on} onClick={() => togglePos(pos)}
-                className={`min-h-11 rounded-xl border text-sm font-bold cursor-pointer transition-all duration-200 ${on ? 'bg-gradient-to-b from-violet-500 to-indigo-600 border-violet-300/60 text-white shadow-[0_6px_14px_-4px_rgba(91,61,245,.65)]' : 'border-line text-mist hover:text-white hover:border-violet-400/50'}`}>{pos}</button>
+                className={`relative min-h-11 rounded-xl border text-sm font-bold cursor-pointer transition-all duration-200 ${on ? 'bg-gradient-to-b from-violet-500 to-indigo-600 border-violet-300/60 text-white shadow-[0_6px_14px_-4px_rgba(91,61,245,.65)]' : 'border-line text-mist hover:text-white hover:border-violet-400/50'}`}>
+                {pos}{on && <span className="absolute -top-1.5 -right-1.5 w-5 h-5 grid place-items-center rounded-full bg-white text-[#2a1a85] text-[.68rem] font-extrabold">{mine.indexOf(pos) + 1}</span>}
+              </button>
             );
           })}
         </div>

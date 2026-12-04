@@ -49,19 +49,10 @@ Nếu repo đã có bản cũ: giải nén zip mới, xóa hết file cũ trong 
 ## Về giao diện (taste-skill)
 Thư mục `public/assets` chứa hai phần lấy từ bộ taste-skill: hiệu ứng quả cầu sáng (`effects`) ở khung đầu trang và bộ đếm số (`moments/counter-rolls`). Nếu hai phần này không tải được, trang vẫn hiển thị bình thường với nền CSS và số tĩnh.
 
-## Tab Đội Hình
-- Ba chế độ: Tiêu biểu (điểm cao nhất), Ngẫu nhiên (vẫn theo vị trí yêu thích), Đội hình của tuần (thứ Hai đến Chủ nhật, có nút chuyển tuần).
-- Chọn Sân 5 hoặc Sân 7 và sơ đồ; kéo thả cầu thủ trên sân, hoặc chạm để đổi chỗ.
-- "Điểm" là điểm tự động tính từ bàn thắng, kiến tạo, kết quả trận và số bàn thua khi cầu thủ ra sân, không phải AI học máy; cầu thủ ít trận được điều chỉnh để không bị đẩy lên quá cao.
-
-## Loại trận và ghi bàn
-- **Kèo**: đối thủ là đội ngoài, chỉ ghi tên đội.
-- **Derby**: đối thủ là đội ngoài nhưng có cầu thủ của CLB; bàn của người ngoài ghi chung là "Đối thủ". Trận Derby được tính chung vào Kèo (bộ lọc Kèo, bảng cầu thủ và Phong độ đội), thẻ trận vẫn gắn nhãn Derby.
-- **Nội bộ**: hai đội đều là cầu thủ của CLB.
-- Mỗi bàn có thể là Bàn thắng, Penalty (P) hoặc Phản lưới (OG). Phản lưới được tính cho đội còn lại, không tính bàn hay kiến tạo cho ai; hiện "Tên (OG)" ở đội phản lưới, đội đối thủ hiện "OG".
-
-## Random chia đội, Thủ môn, Phong độ
-- **Đội Hình → Random**: ai cũng dùng được (không cần đăng nhập). Chọn cầu thủ sẽ đá rồi bấm Random để chia hai đội đều nhau (chênh tối đa 1 người, thủ môn GK chia đều). Có tùy chọn "Cân bằng theo phong độ" và nút sao chép kết quả.
-- **Cầu thủ → Thủ môn**: chỉ hiện cầu thủ có vị trí GK. Cột Sạch lưới (nhiều nhất xếp trên), Bàn thua (ít nhất xếp trên), Tỉ lệ thắng (cao nhất xếp trên); bấm tiêu đề cột để đổi cách xếp.
-- **Phong độ S A B C D**: tính từ tối đa 6 trận gần nhất trong 8 tuần (trận mới tính nặng hơn). Ít ra sân thì điểm thấp hơn; mỗi tuần không ra sân trừ 8 điểm (tối đa 40), ra sân lại thì hết bị trừ. Ngưỡng: S từ 78, A từ 62, B từ 46, C từ 30, còn lại D.
-- **Admin chỉnh phong độ**: tab Cầu thủ, chọn hạng ở cạnh tên. Hệ thống giữ chênh lệch đó cho tới khi chọn "Tự động" (phong độ vẫn bị trừ theo tuần nếu cầu thủ nghỉ).
+## Tính năng chính
+- **Cầu thủ**: dạng Thẻ (kiểu FUT, khung avatar theo Overall 6X–9X) hoặc Bảng thống kê (PL, G, A, G+A). Mục Thủ môn dành cho cầu thủ có vị trí GK.
+- **Vị trí**: mỗi cầu thủ chọn 3 vị trí ưu tiên theo thứ tự ở mục Cá Nhân.
+- **Overall và phong độ**: máy chủ và trình duyệt tự tính từ kết quả các trận, không hiển thị công thức. Admin chỉ cần đặt Overall khởi điểm của từng cầu thủ (tab Cầu thủ trong trang quản trị, mặc định 7X).
+- **Đội Hình (Team of the Week)**: chọn tuần (hoặc từng trận), sân 5 hoặc sân 7 và sơ đồ; có thể kéo thả chỉnh tay.
+- **Chia Team**: chọn cầu thủ đi đá, chia hai đội cân bằng, bấm Chia lại để ra tổ hợp khác, chạm hai cầu thủ để đổi chỗ.
+- **Nhập trận** (admin): chọn loại trận, ngày, sân 5 hoặc sân 7, đội hình, bàn thắng, kiến tạo, penalty, phản lưới.

@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Crown } from 'lucide-react';
-import { inRange, playerRows, today, type Data, type Row } from '../lib';
-import { formFor } from '../form';
+import { inRange, playerRows, type Data, type Row } from '../lib';
+import { infoMap, GRADE_RANK } from '../rules';
 import { collect } from '../lineup';
-import { Avatar, DateFilter, Empty, FormBadge, PageTitle, Seg } from './ui';
+import { Avatar, DateFilter, Empty, FormBadge, Ovr, PageTitle, Seg } from './ui';
 import { PlayerCard } from './PlayerCard';
+import { FutCard } from './FutCard';
 
 type Key = 'goals' | 'assists' | 'ga' | 'played' | 'wins';
 const cols: { k: Key; l: string }[] = [
-  { k: 'played', l: 'Trận' }, { k: 'goals', l: 'Bàn thắng' }, { k: 'assists', l: 'Kiến tạo' }, { k: 'ga', l: 'B+KT' }, { k: 'wins', l: 'Thắng' },
+  { k: 'played', l: 'PL' }, { k: 'goals', l: 'G' }, { k: 'assists', l: 'A' }, { k: 'ga', l: 'G+A' }, { k: 'wins', l: 'Thắng' },
 ];
 type GKey = 'cs' | 'ga' | 'rate';
 const gkCols: { k: GKey; l: string; dir: 'desc' | 'asc' }[] = [
@@ -17,6 +18,7 @@ const gkCols: { k: GKey; l: string; dir: 'desc' | 'asc' }[] = [
 
 export function Players({ data }: { data: Data }) {
   const [part, setPart] = useState<'players' | 'gk'>('players');
+  const [view, setView] = useState<'cards' | 'table'>('cards');
   const [type, setType] = useState<'all' | 'keo' | 'noibo'>('all');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -29,8 +31,8 @@ export function Players({ data }: { data: Data }) {
     () => playerRows(data.players, ms).sort((a, b) => b[sort] - a[sort] || b.ga - a.ga || b.goals - a.goals || a.p.name.localeCompare(b.p.name, 'vi')),
     [data.players, ms, sort],
   );
-  // phong độ luôn tính theo toàn bộ các trận gần đây, không phụ thuộc bộ lọc
-  const forms = useMemo(() => new Map(data.players.map(p => [p.id, formFor(p.id, data.matches, p.formAdj || 0, today())])), [data.players, data.matches]);
+  // Overall và phong độ luôn tính theo toàn bộ các trận, không phụ thuộc bộ lọc
+  const infos = useMemo(() => infoMap(data.players, data.matches), [data.players, data.matches]);
 
   const gkRows = useMemo(() => {
     const st = collect(data.players, ms);
@@ -49,7 +51,7 @@ export function Players({ data }: { data: Data }) {
 
   const nameCell = (p: Row['p']) => (
     <button type="button" onClick={e => { e.stopPropagation(); setOpen(p.id); }} aria-label={`Xem hồ sơ ${p.name}`} className="flex items-center gap-3 min-w-0 min-h-11 text-left cursor-pointer w-full">
-      <Avatar p={p} size={36} />
+      <Avatar p={p} size={36} tier={infos.get(p.id)?.tier} />
       <span className="min-w-0">
         <span className="block font-semibold break-words">{p.name}</span>
         {(p.number != null || !!p.positions?.length) && (
@@ -61,7 +63,7 @@ export function Players({ data }: { data: Data }) {
       </span>
     </button>
   );
-  const formCell = (id: string) => { const f = forms.get(id)!; return <FormBadge grade={f.grade} title={`${f.score} điểm`} />; };
+  const formCell = (id: string) => <FormBadge grade={infos.get(id)!.form} />;
 
   return (
     <section>
@@ -89,14 +91,23 @@ export function Players({ data }: { data: Data }) {
             })}
           </ul>
 
-          <div className="panel overflow-hidden">
+          <div className="mb-4"><Seg value={view} onChange={setView} options={[{ id: 'cards', label: 'Thẻ cầu thủ' }, { id: 'table', label: 'Bảng thống kê' }]} /></div>
+          {view === 'cards' && (
+            <ul className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+              {[...rows].sort((a, b) => infos.get(b.p.id)!.tier - infos.get(a.p.id)!.tier || GRADE_RANK[infos.get(b.p.id)!.form || 'D'] - GRADE_RANK[infos.get(a.p.id)!.form || 'D'] || b.ga - a.ga).map(r => (
+                <li key={r.p.id}><FutCard row={r} info={infos.get(r.p.id)!} onOpen={() => setOpen(r.p.id)} /></li>
+              ))}
+            </ul>
+          )}
+          {view === 'table' && <div className="panel overflow-hidden">
             <div className="scroll-x">
-              <table className="w-full text-sm min-w-[680px]">
+              <table className="w-full text-sm min-w-[740px]">
                 <caption className="sr-only">Bảng thống kê cầu thủ. Bấm vào một cầu thủ để xem hồ sơ.</caption>
                 <thead>
                   <tr className="text-xs text-mist font-semibold border-b border-line bg-black/20">
                     <th scope="col" className="text-left pl-4 pr-2 py-3 w-14">Hạng</th>
                     <th scope="col" className="text-left py-3 sticky-col">Cầu thủ</th>
+                    <th scope="col" className="px-3 py-3 text-center">Overall</th>
                     <th scope="col" className="px-3 py-3 text-center">Phong độ</th>
                     {cols.map(c => (
                       <th key={c.k} scope="col" className="px-3 py-1 text-center">
@@ -112,6 +123,7 @@ export function Players({ data }: { data: Data }) {
                     <tr key={r.p.id} onClick={() => setOpen(r.p.id)} className="border-b border-line/60 last:border-0 hover:bg-violet-500/10 transition-colors cursor-pointer">
                       <td className="pl-4 pr-2 py-2.5 text-mist font-semibold tabular-nums">{i + 1}</td>
                       <td className="py-2.5 sticky-col pr-3">{nameCell(r.p)}</td>
+                      <td className="px-3 text-center"><Ovr tier={infos.get(r.p.id)!.tier} className="text-2xl" /></td>
                       <td className="px-3 text-center">{formCell(r.p.id)}</td>
                       {cols.map(c => <td key={c.k} className={`px-3 text-center tabular-nums ${sort === c.k ? 'font-bold text-white' : 'text-mist'} ${c.k === 'ga' ? 'text-violet-200 font-bold' : ''}`}>{r[c.k]}</td>)}
                     </tr>
@@ -119,8 +131,7 @@ export function Players({ data }: { data: Data }) {
                 </tbody>
               </table>
             </div>
-          </div>
-          <p className="mt-3 text-xs text-mist">Phong độ S A B C D tính từ các trận trong 8 tuần gần nhất. Ít ra sân thì thấp hơn, mỗi tuần không ra sân bị trừ điểm, ra sân lại là hết bị trừ.</p>
+          </div>}
         </>
       ))}
 
@@ -134,7 +145,7 @@ export function Players({ data }: { data: Data }) {
                   <th scope="col" className="text-left pl-4 pr-2 py-3 w-14">Hạng</th>
                   <th scope="col" className="text-left py-3 sticky-col">Thủ môn</th>
                   <th scope="col" className="px-3 py-3 text-center">Phong độ</th>
-                  <th scope="col" className="px-3 py-3 text-center">Trận</th>
+                  <th scope="col" className="px-3 py-3 text-center">PL</th>
                   {gkCols.map(c => (
                     <th key={c.k} scope="col" className="px-3 py-1 text-center">
                       <button onClick={() => setGSort(c.k)} aria-label={`Sắp xếp theo ${c.l}`} className={`inline-flex items-center gap-1 min-h-11 px-1 cursor-pointer hover:text-white transition-colors ${gSort === c.k ? 'text-violet-300' : ''}`}>
@@ -165,7 +176,7 @@ export function Players({ data }: { data: Data }) {
 
       {(() => {
         const r = open ? (rows.find(x => x.p.id === open)) : undefined;
-        return r ? <PlayerCard key={r.p.id} row={r} form={forms.get(r.p.id)!} matches={ms} players={data.players} onClose={() => setOpen(null)} /> : null;
+        return r ? <PlayerCard key={r.p.id} row={r} info={infos.get(r.p.id)!} infos={infos} matches={ms} players={data.players} onClose={() => setOpen(null)} /> : null;
       })()}
     </section>
   );

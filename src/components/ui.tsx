@@ -2,11 +2,19 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { ShieldHalf, X, CalendarRange } from 'lucide-react';
 import { TYPE_LABEL, useCount, type Player } from '../lib';
 
-export function Avatar({ p, size = 36 }: { p?: Player | null; size?: number }) {
+export function Avatar({ p, size = 36, tier, animate }: { p?: Player | null; size?: number; tier?: number; animate?: boolean }) {
   const style = { width: size, height: size, fontSize: size * 0.38 };
-  if (p?.avatarVer) return <img src={`/api/img/avatar/${p.id}?v=${p.avatarVer}`} alt={p.name} style={style} className="rounded-full object-cover shrink-0 ring-1 ring-violet/40" />;
-  const ini = (p?.name || '?').split(' ').slice(-2).map(w => w[0]).join('').toUpperCase();
-  return <span style={style} className="rounded-full shrink-0 grid place-items-center font-bold text-white bg-gradient-to-br from-violet-600 to-blue-600 ring-1 ring-violet/40">{ini}</span>;
+  const core = p?.avatarVer
+    ? <img src={`/api/img/avatar/${p.id}?v=${p.avatarVer}`} alt={p.name} style={style} className="rounded-full object-cover shrink-0" />
+    : <span style={style} className="rounded-full shrink-0 grid place-items-center font-bold text-white bg-gradient-to-br from-violet-600 to-blue-600">{(p?.name || '?').split(' ').slice(-2).map(w => w[0]).join('').toUpperCase()}</span>;
+  if (!tier) return p?.avatarVer ? <img src={`/api/img/avatar/${p.id}?v=${p.avatarVer}`} alt={p.name} style={style} className="rounded-full object-cover shrink-0 ring-1 ring-violet/40" /> : core;
+  const pad = Math.max(2, Math.round(size / 13));
+  return <span className={`frame t${tier} ${animate ? 'anim' : ''}`} style={{ width: size + pad * 2, height: size + pad * 2, padding: pad }}>{core}</span>;
+}
+
+/** Overall 6X / 7X / 8X / 9X: đồng, bạc, vàng, cầu vồng pha lê */
+export function Ovr({ tier, className = '' }: { tier: number; className?: string }) {
+  return <span className={`ovr ovr-${tier} ${className}`} aria-label={`Overall ${tier}X`}>{tier}X</span>;
 }
 
 /** Logo: own = logo CLB (mặc định là khiên NG), không own = logo trống */
@@ -168,6 +176,7 @@ const GRADE_STYLE = {
   D: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
 } as const;
 /** Huy hiệu phong độ S A B C D */
-export function FormBadge({ grade, title }: { grade: keyof typeof GRADE_STYLE; title?: string }) {
+export function FormBadge({ grade, title }: { grade: keyof typeof GRADE_STYLE | null; title?: string }) {
+  if (!grade) return <span className="tag bg-slate-500/15 text-slate-300 border-slate-400/30 !px-3 !text-sm" aria-label="Chưa có phong độ"><span>–</span></span>;
   return <span title={title} aria-label={`Phong độ ${grade}`} className={`tag ${GRADE_STYLE[grade]} !px-3 !text-sm !font-extrabold`}><span>{grade}</span></span>;
 }

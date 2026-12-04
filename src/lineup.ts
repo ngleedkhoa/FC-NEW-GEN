@@ -64,37 +64,11 @@ export function collect(players: Player[], matches: Match[]): Map<string, Stat> 
   return map;
 }
 
-const GROUP: Record<string, 'def' | 'mid' | 'fwd'> = { GK: 'def', CB: 'def', LB: 'def', RB: 'def', CDM: 'mid', CM: 'mid', CAM: 'mid', LM: 'mid', RM: 'mid', RW: 'fwd', LW: 'fwd', ST: 'fwd', CF: 'fwd' };
-const W = { def: [0.2, 0.45, 0.35], mid: [0.45, 0.35, 0.2], fwd: [0.65, 0.3, 0.05] } as const;
-
-/** Điểm 0–10 của một cầu thủ khi chơi ở vị trí `code` (0 nếu chưa ra sân) */
-export function rating(st: Stat | undefined, code: string): number {
-  if (!st || !st.p) return 0;
-  const p = st.p;
-  const att = (3 * st.g + 2 * st.a) / p, team = (st.w + 0.4 * st.d - 0.25 * st.l) / p, def = st.cs / p - (0.25 * st.ga) / p;
-  const [wa, wt, wd] = W[GROUP[code] || 'mid'];
-  const val = (p / (p + 1.5)) * (wa * att + wt * team + wd * def) + Math.min(p, 10) * 0.03;
-  return Math.round((5 + 4.8 * Math.tanh(val * 0.8)) * 10) / 10;
-}
-
 /* ---------- Chọn người ---------- */
-export function mulberry32(seed: number) {
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-
-/** Đội hình tốt nhất. seed 0 = tốt nhất; seed > 0 = phương án thay thế (thêm nhiễu nhỏ) */
-export function bestLineup(slots: Slot[], players: Player[], stats: Map<string, Stat>, seed: number, onlyPlayed: boolean): (string | null)[] {
-  const rnd = mulberry32(seed * 7919 + 13);
-  let pool = players.filter(p => !onlyPlayed || (stats.get(p.id)?.p || 0) > 0);
-  if (!onlyPlayed && pool.length < slots.length) pool = players;
-  const noise = seed === 0 ? 0 : 0.22;
-  const val = new Map<string, number>();
-  const V = (si: number, p: Player) => {
-    const k = si + ':' + p.id;
-    if (!val.has(k)) val.set(k, Math.pow(compat(slots[si].code, p.positions), 1.2) * (0.25 + rating(stats.get(p.id), slots[si].code) / 10) + noise * rnd());
-    return val.get(k)!;
-  };
+/** Đội hình tốt nhất theo hiệu suất (perf 0..1) và mức phù hợp vị trí. Chỉ xét người có trong perf. */
+export function bestLineup(slots: Slot[], players: Player[], perf: Map<string, number>): (string | null)[] {
+  const pool = players.filter(p => perf.has(p.id));
+  const V = (si: number, p: Player) => Math.pow(compat(slots[si].code, p.positions), 1.2) * (0.25 + (perf.get(p.id) || 0));
   const res: (string | null)[] = slots.map(() => null);
   const used = new Set<string>();
   const order = slots.map((_, i) => i).sort((a, b) => (a === 0 ? -1 : b === 0 ? 1 : 0));
@@ -103,7 +77,6 @@ export function bestLineup(slots: Slot[], players: Player[], stats: Map<string, 
     for (const p of pool) if (!used.has(p.id)) { const v = V(si, p); if (v > bv) { bv = v; best = p; } }
     if (best) { res[si] = best.id; used.add(best.id); }
   }
-  // cải thiện bằng hoán đổi / thay người
   const byId = new Map(pool.map(p => [p.id, p]));
   for (let it = 0; it < 40; it++) {
     let improved = false;
@@ -112,33 +85,43 @@ export function bestLineup(slots: Slot[], players: Player[], stats: Map<string, 
       const pi = byId.get(res[i]!)!, pj = byId.get(res[j]!)!;
       if (V(i, pj) + V(j, pi) > V(i, pi) + V(j, pj) + 1e-9) { [res[i], res[j]] = [res[j], res[i]]; improved = true; }
     }
-    for (let i = 0; i < slots.length; i++) {
-      const cur = res[i] ? V(i, byId.get(res[i]!)!) : -1;
-      for (const p of pool) if (!used.has(p.id) && V(i, p) > cur + 1e-9) { if (res[i]) used.delete(res[i]!); res[i] = p.id; used.add(p.id); improved = true; break; }
-    }
     if (!improved) break;
   }
   return res;
 }
 
+const GROUPS: Record<string, 'gk' | 'def' | 'mid' | 'fwd'> = { GK: 'gk', CB: 'def', LB: 'def', RB: 'def', CDM: 'mid', CM: 'mid', CAM: 'mid', LM: 'mid', RM: 'mid', ST: 'fwd', CF: 'fwd', LW: 'fwd', RW: 'fwd' };
+
 /**
- * Chia hai đội đều nhau (chênh tối đa 1 người). Thủ môn (GK) được chia đều hai bên.
- * balanced = true: cân bằng theo điểm phong độ (xếp rắn), vẫn có độ ngẫu nhiên.
+ * Chia hai đội đều số người, sức mạnh xấp xỉ nhau và phân bổ vị trí đều.
+ * Thử nhiều cách chia ngẫu nhiên rồi chọn ngẫu nhiên trong nhóm tốt nhất, nên mỗi lần bấm có thể ra tổ hợp khác mà vẫn cân bằng.
  */
-export function splitTeams(ids: string[], players: Player[], scores: Map<string, number>, balanced: boolean): { a: string[]; b: string[] } {
-  const shuffle = <T,>(x: T[]) => { const r = [...x]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
-  const a: string[] = [], b: string[] = [];
-  if (balanced) {
-    const order = shuffle(ids).map(id => ({ id, v: (scores.get(id) || 0) + Math.random() * 10 })).sort((x, y) => y.v - x.v);
-    order.forEach((o, i) => (i % 4 === 0 || i % 4 === 3 ? a : b).push(o.id));
-  } else {
-    const isGk = (id: string) => !!players.find(p => p.id === id)?.positions?.includes('GK');
-    const gks = shuffle(ids.filter(isGk)), rest = shuffle(ids.filter(id => !isGk(id)));
-    const first = Math.random() < 0.5;
-    gks.forEach((id, i) => ((i % 2 === 0) === first ? a : b).push(id));
-    for (const id of rest) (a.length < b.length ? a : b.length < a.length ? b : Math.random() < 0.5 ? a : b).push(id);
+export function splitBalanced(ids: string[], players: Player[], power: Map<string, number>): { a: string[]; b: string[] } {
+  const n = ids.length, na = Math.ceil(n / 2);
+  const vec = new Map(ids.map(id => {
+    const ps = (players.find(p => p.id === id)?.positions || []).slice(0, 3);
+    const v = { gk: 0, def: 0, mid: 0, fwd: 0 };
+    ps.forEach(p => { const g = GROUPS[p]; if (g) v[g] += 1 / ps.length; });
+    return [id, v];
+  }));
+  const cost = (A: string[], B: string[]) => {
+    const sum = (t: string[]) => t.reduce((s, id) => s + (power.get(id) || 70), 0);
+    const grp = (t: string[], k: 'gk' | 'def' | 'mid' | 'fwd') => t.reduce((s, id) => s + vec.get(id)![k], 0);
+    let c = Math.abs(sum(A) / A.length - sum(B) / (B.length || 1)) * 3;
+    c += Math.abs(grp(A, 'gk') - grp(B, 'gk')) * 12;
+    for (const k of ['def', 'mid', 'fwd'] as const) c += Math.abs(grp(A, k) - grp(B, k)) * 4;
+    return c;
+  };
+  const cand: { a: string[]; b: string[]; c: number }[] = [];
+  for (let it = 0; it < 1500; it++) {
+    const r = [...ids];
+    for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+    const A = r.slice(0, na), B = r.slice(na);
+    cand.push({ a: A, b: B, c: cost(A, B) });
   }
-  return Math.random() < 0.5 ? { a, b } : { a: b, b: a };
+  cand.sort((x, y) => x.c - y.c);
+  const pick = cand[Math.floor(Math.random() * Math.min(8, cand.length))];
+  return Math.random() < 0.5 ? { a: pick.a, b: pick.b } : { a: pick.b, b: pick.a };
 }
 
 /** Xếp ngẫu nhiên lại các cầu thủ đang có vào các vị trí (thủ môn ưu tiên người thích GK) */

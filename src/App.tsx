@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { CalendarDays, Shirt, TrendingUp, UserRound, Users } from 'lucide-react';
+import { CalendarDays, Shirt, Shuffle, TrendingUp, UserRound, Users } from 'lucide-react';
 import { useData, useDragScroll, useHash, useHideOnScroll, useSwipe } from './lib';
 import { Avatar, Crest } from './components/ui';
 import { Matches } from './components/Matches';
@@ -8,12 +8,14 @@ import { Form } from './components/Form';
 import { Profile } from './components/Profile';
 import { Admin } from './components/Admin';
 import { Lineup } from './components/Lineup';
+import { Teams } from './components/Teams';
 
 const NAV = [
   { id: 'matches', label: 'Trận Đấu', short: 'Trận Đấu', icon: CalendarDays },
   { id: 'players', label: 'Cầu Thủ', short: 'Cầu Thủ', icon: Users },
   { id: 'form', label: 'Phong Độ Đội', short: 'Phong Độ', icon: TrendingUp },
   { id: 'lineup', label: 'Đội Hình', short: 'Đội Hình', icon: Shirt },
+  { id: 'teams', label: 'Chia Team', short: 'Chia Team', icon: Shuffle },
   { id: 'profile', label: 'Cá Nhân', short: 'Cá Nhân', icon: UserRound },
 ];
 
@@ -70,6 +72,7 @@ export default function App() {
           ) : page === 'players' ? <Players data={data} />
             : page === 'form' ? <Form data={data} />
             : page === 'lineup' ? <Lineup data={data} />
+            : page === 'teams' ? <Teams data={data} />
             : page === 'profile' ? <Profile data={data} reload={reload} />
             : page === 'admin' ? <Admin data={data} reload={reload} />
             : <Matches data={data} reload={reload} isAdmin={data.isAdmin} />}
@@ -79,7 +82,7 @@ export default function App() {
       <nav className={`dock sm:hidden ${hidden ? 'nav-hidden' : ''}`} aria-label="Điều hướng">
         {NAV.map(n => (
           <a key={n.id} href={`#/${n.id}`} aria-current={page === n.id ? 'page' : undefined} className={`dock-item ${page === n.id ? 'on' : ''}`}>
-            <n.icon size={20} />{n.short}
+            <n.icon size={19} />{n.short}
           </a>
         ))}
       </nav>
