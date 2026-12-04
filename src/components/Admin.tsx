@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Check, KeyRound, LogOut, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { call, fmtDate, norm, score, setAdminToken, sortMatches, today, useSwipe, type Data, type Goal, type Match, type Player } from '../lib';
-import { infoMap } from '../rules';
+import { infoMap, playerMatch, shownScore } from '../rules';
 import { Avatar, Crest, Empty, LogoPicker, Modal, Ovr, PageTitle, Seg, TypeTag } from './ui';
 
 const TABS = [{ id: 'matches', label: 'Trận đấu' }, { id: 'players', label: 'Cầu thủ' }, { id: 'logo', label: 'Logo CLB' }] as const;
@@ -97,7 +97,8 @@ function PlayersAdmin({ data, reload }: { data: Data; reload: Reload }) {
             <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
               <Avatar p={p} size={40} />
               <div className="flex-1 min-w-[8rem]"><div className="font-semibold break-words">{p.name}</div><div className="text-xs text-mist break-all">@{p.username}{p.positions?.length ? ` · ${p.positions.join(' ')}` : ''}</div></div>
-              <TierControl p={p} data={data} onSet={t => run(() => call(`admin/players/${p.id}`, 'PUT', { startTier: t }, true), `Đã đặt Overall khởi điểm của ${p.name} là ${t}X`)} />
+              <TierControl p={p} data={data} onSet={t => run(() => call(`admin/players/${p.id}`, 'PUT', { startTier: t }, true), `Đã đặt Overall khởi điểm của ${p.name} là ${t}X`)}
+                onManual={t => run(() => call(`admin/players/${p.id}`, 'PUT', { manualTier: t }, true), t ? `Đã chỉnh tay Overall của ${p.name} thành ${t}X` : `${p.name} quay lại Overall tự động`)} />
               <div className="flex gap-2 ml-auto">
                 <button className="btn btn-ghost !px-3" aria-label={`Đổi tên ${p.name}`} onClick={() => { const n = prompt('Tên mới', p.name); if (n) run(() => call(`admin/players/${p.id}`, 'PUT', { name: n }, true)); }}><Pencil size={15} /></button>
                 <button className="btn btn-ghost !px-3" aria-label={`Đặt lại mật khẩu ${p.name}`} onClick={() => confirm(`Đặt lại mật khẩu của ${p.name} về fcnewgen123?`) && run(() => call(`admin/players/${p.id}/reset`, 'POST', {}, true), 'Đã đặt lại mật khẩu')}><KeyRound size={15} /></button>
@@ -111,14 +112,18 @@ function PlayersAdmin({ data, reload }: { data: Data; reload: Reload }) {
   );
 }
 
-/** Admin đặt Overall khởi điểm; sau đó Overall tự thăng/giáng theo các trận đã đá */
-function TierControl({ p, data, onSet }: { p: Player; data: Data; onSet: (t: number) => void }) {
+/** Admin đặt Overall khởi điểm (tự thăng/giáng theo trận) hoặc chỉnh Overall thủ công (cố định, bỏ qua thăng/giáng) */
+function TierControl({ p, data, onSet, onManual }: { p: Player; data: Data; onSet: (t: number) => void; onManual: (t: number | null) => void }) {
   const cur = infoMap([p], data.matches).get(p.id)!.tier;
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <Ovr tier={cur} className="text-2xl" />
       <select className="field !w-auto !py-1" aria-label={`Overall khởi điểm của ${p.name}`} value={p.startTier ?? 7} onChange={e => onSet(Number(e.target.value))}>
         {[6, 7, 8, 9].map(t => <option key={t} value={t}>Khởi điểm {t}X</option>)}
+      </select>
+      <select className="field !w-auto !py-1" aria-label={`Overall thủ công của ${p.name}`} value={p.manualTier ?? ''} onChange={e => onManual(e.target.value ? Number(e.target.value) : null)}>
+        <option value="">Overall tự động</option>
+        {[6, 7, 8, 9].map(t => <option key={t} value={t}>Chỉnh tay {t}X</option>)}
       </select>
     </div>
   );
@@ -210,6 +215,7 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
   const [A, setA] = useState<string[]>(match?.teamA.players || []);
   const [B, setB] = useState<string[]>(match?.teamB.players || []);
   const [goals, setGoals] = useState<Goal[]>((match?.goals || []).map(g => ({ ...g, kind: g.kind || 'normal' })));
+  const [scores, setScores] = useState<Record<string, string>>(Object.fromEntries(Object.entries(match?.scores || {}).map(([k, v]) => [k, String(v)])));
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const dual = type !== 'keo';            // đội B có cầu thủ của mình (nội bộ, derby)
@@ -240,7 +246,7 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
     if (goals.some(g => !g.scorer && !generic(g))) { setErr('Có bàn thắng chưa chọn cầu thủ. Hãy chọn người ghi bàn hoặc xóa bàn đó.'); return; }
     setBusy(true);
     try {
-      const b = { type, date, size, teamA: { name: nameA, players: A }, teamB: { name: nameB, players: B }, goals };
+      const b = { type, date, size, teamA: { name: nameA, players: A }, teamB: { name: nameB, players: B }, goals, scores: Object.fromEntries(Object.entries(scores).filter(([k, v]) => v.trim() !== '' && (A.includes(k) || B.includes(k))).map(([k, v]) => [k, Number(v.replace(',', '.'))])) };
       await (match ? call(`admin/matches/${match.id}`, 'PUT', b, true) : call('admin/matches', 'POST', b, true));
       onSaved();
     } catch (e: any) { setErr(e.message); setBusy(false); }
@@ -316,6 +322,26 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
         <section className="space-y-4">
           <h3 className="eyebrow">4. Bàn thắng, penalty, phản lưới</h3>
           <div className="grid md:grid-cols-2 gap-6">{goalBlock('A')}{goalBlock('B')}</div>
+        </section>
+
+        <section className="space-y-3">
+          <h3 className="eyebrow">5. Chỉnh điểm trận thủ công (tuỳ chọn)</h3>
+          <p className="text-xs text-mist">Ô trống = điểm tự tính theo công thức. Nhập số (0–10) để ghi đè điểm trận của cầu thủ; phong độ tự cập nhật theo điểm này.</p>
+          <ul className="rounded-xl border border-line divide-y divide-line/50 bg-black/20">
+            {[...A, ...B].map(id => {
+              const p = pl(id); if (!p) return null;
+              const draft: Match = { id: 'draft', type, date, createdAt: 0, size, teamA: { name: nameA, players: A }, teamB: { name: nameB, players: B }, goals };
+              const auto = playerMatch(p, draft);
+              return (
+                <li key={id} className="flex items-center gap-3 px-3 min-h-12">
+                  <Avatar p={p} size={28} /><span className="flex-1 min-w-0 break-words font-medium">{p.name}</span>
+                  <span className="text-xs text-mist shrink-0">Tự tính {auto ? shownScore(auto.total).toFixed(1) : '–'}</span>
+                  <input className="field !w-20 !py-1 text-center" inputMode="decimal" aria-label={`Điểm thủ công của ${p.name}`} placeholder="Auto" value={scores[id] ?? ''} onChange={e => setScores(sc => ({ ...sc, [id]: e.target.value }))} />
+                </li>
+              );
+            })}
+            {A.length + B.length === 0 && <li className="p-4 text-sm text-mist">Hãy chọn đội hình trước.</li>}
+          </ul>
         </section>
 
         {err && <p className="text-sm text-rose-300" role="alert">{err}</p>}

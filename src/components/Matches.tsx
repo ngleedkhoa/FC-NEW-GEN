@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ChevronDown, CircleDot, Send, Target, Trash2, CalendarDays, Undo2 } from 'lucide-react';
+import { ChevronDown, CircleDot, Send, Target, Trash2, CalendarDays, Star, Undo2 } from 'lucide-react';
 import { call, fmtDate, goalSide, inRange, score, shortName, sortMatches, type Data, type Goal, type Match } from '../lib';
 import { Avatar, Crest, DateFilter, Empty, Seg, TypeTag } from './ui';
 import { Hero } from './Hero';
+import { playerMatch, shownScore } from '../rules';
 
 type Props = { data: Data; reload: () => void; isAdmin: boolean };
 type Filter = 'all' | 'keo' | 'noibo';
@@ -140,14 +141,35 @@ function Goals({ m, data }: { m: Match; data: Data }) {
   );
 }
 
+/** Vòng tròn điểm: >=7 xanh lá, <7 cam, <6 đỏ, cao nhất trận xanh dương + sao */
+function ScoreDot({ v, top }: { v: number; top: boolean }) {
+  const c = top ? 'bg-sky-500 border-sky-300 text-white' : v >= 7 ? 'bg-emerald-500 border-emerald-300 text-white' : v >= 6 ? 'bg-orange-500 border-orange-300 text-white' : 'bg-rose-500 border-rose-300 text-white';
+  return (
+    <span className="relative inline-flex shrink-0">
+      <span aria-label={`Điểm trận ${v.toFixed(1)}${top ? ', cao nhất trận' : ''}`} className={`grid place-items-center min-w-8 h-8 px-1 rounded-full border text-[.78rem] font-extrabold leading-none tabular-nums ${c}`}>{v >= 10 ? '10' : v.toFixed(1)}</span>
+      {top && <Star size={13} aria-hidden className="absolute -top-1.5 -right-1.5 text-amber-300 fill-amber-300 drop-shadow" />}
+    </span>
+  );
+}
+
 function Lineup({ m, data }: { m: Match; data: Data }) {
   const pl = (id: string) => data.players.find(p => p.id === id);
+  const sc = new Map<string, number>();
+  for (const id of [...m.teamA.players, ...m.teamB.players]) {
+    const p = pl(id); const r = p && playerMatch(p, m);
+    if (r) sc.set(id, shownScore(r.total));
+  }
+  const best = Math.max(-1, ...sc.values());
   const block = (title: string, ids: string[], emptyText: string) => (
     <div className="min-w-0">
       <div className="eyebrow mb-3 break-words">{title}</div>
       {ids.length === 0 ? <p className="text-sm text-mist/70">{emptyText}</p> : (
         <ul className="flex flex-wrap gap-2">
-          {ids.map(id => <li key={id} className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-violet-500/10 border border-line text-sm"><Avatar p={pl(id)} size={26} /><span className="break-words">{pl(id)?.name}</span></li>)}
+          {ids.map(id => { const v = sc.get(id); return (
+            <li key={id} className="flex items-center gap-2 pl-1 pr-1.5 py-1 rounded-full bg-violet-500/10 border border-line text-sm">
+              <Avatar p={pl(id)} size={26} /><span className="break-words">{shortName(pl(id)?.name || '')}</span>
+              {v !== undefined && <ScoreDot v={v} top={v === best} />}
+            </li>); })}
         </ul>
       )}
     </div>

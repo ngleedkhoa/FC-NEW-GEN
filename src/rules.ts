@@ -7,49 +7,66 @@ import type { Match, Player } from './lib';
 export type Grade = 'S' | 'A' | 'B' | 'C' | 'D';
 export const GRADE_RANK: Record<Grade, number> = { S: 4, A: 3, B: 2, C: 1, D: 0 };
 
-/** Điểm nền và thủ trận theo vị trí, dựa trên số bàn đội thủng lưới (GA) */
+/** [nền khi GA=0, bước giảm mỗi bàn khi GA<=2] theo vị trí */
+const BASE: Record<string, [number, number]> = {
+  GK: [6.9, 0.35],
+  CB: [6.45, 0.25], RB: [6.45, 0.25], LB: [6.45, 0.25],
+  CDM: [6.1, 0.2], CM: [6.1, 0.2],
+  CAM: [5.9, 0.15], LM: [5.9, 0.15], RM: [5.9, 0.15], LW: [5.9, 0.15], RW: [5.9, 0.15],
+  ST: [5.75, 0.1], CF: [5.75, 0.1],
+};
+/** Điểm nền và thủ trận theo vị trí, dựa trên số bàn đội thủng lưới (GA); GK được +1.00 nếu GA <= 4 */
 function baseFor(pos: string, ga: number): number {
-  const lo = (v: number) => Math.max(4, v);
-  switch (pos) {
-    case 'GK': return ga === 0 ? 8 : ga === 1 ? 7 : ga === 2 ? 6 : lo(6 - (ga - 2) * 0.5);
-    case 'CB': case 'LB': case 'RB': return ga === 0 ? 7.5 : ga === 1 ? 6.75 : ga === 2 ? 6.25 : ga === 3 ? 6 : lo(6 - ga * 0.35);
-    case 'CDM': case 'CM': return ga === 0 ? 7.5 : ga === 1 ? 6.75 : ga === 2 ? 6.25 : ga === 3 ? 6 : lo(6 - ga * 0.2);
-    case 'ST': case 'CF': return lo(6 - ga * 0.125);
-    default: return lo(6 - ga * 0.15); // CAM, LW, RW, LM, RM
-  }
+  const [b0, step] = BASE[pos] || BASE.CM;
+  const base = ga <= 2 ? b0 - step * ga : Math.max(4, b0 - step * 2 - (ga - 2) * 0.45);
+  return base + (pos === 'GK' && ga <= 4 ? 1 : 0);
 }
 /** Hệ số [mỗi bàn thắng, mỗi kiến tạo] theo vị trí */
 const COEF: Record<string, [number, number]> = {
-  ST: [2.5, 1.5], CF: [2.5, 1.5], CAM: [3, 2], LW: [3, 2], RW: [3, 2], LM: [3, 2], RM: [3, 2],
-  CM: [3.5, 2.5], CDM: [3.5, 2.5], CB: [4.5, 3], RB: [4.5, 3], LB: [4.5, 3], GK: [6, 4],
+  ST: [1.2, 0.75], CF: [1.2, 0.75],
+  CAM: [1.3, 0.8], LW: [1.3, 0.8], RW: [1.3, 0.8], LM: [1.3, 0.8], RM: [1.3, 0.8],
+  CM: [1.4, 0.85], CDM: [1.4, 0.85],
+  CB: [1.5, 1.05], RB: [1.5, 1.05], LB: [1.5, 1.05],
+  GK: [2.2, 1.35],
 };
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
-/** Tổng điểm một trận của một cầu thủ: nền + thủ + công + kết quả đội. Lấy trung bình ba vị trí ưu tiên. */
+/** Match_Score = Base_Match + Attack_Score + Result_Score + 0.75 (điểm ra sân). Lấy trung bình ba vị trí ưu tiên. */
 export function matchTotal(positions: string[] | undefined, ga: number, g: number, a: number, res: 'W' | 'D' | 'L'): number {
   const ps = (positions && positions.length ? positions : ['CM']).slice(0, 3);
   const base = avg(ps.map(p => baseFor(p, ga)));
   const gk = avg(ps.map(p => (COEF[p] || COEF.CM)[0])), ak = avg(ps.map(p => (COEF[p] || COEF.CM)[1]));
-  return base + g * gk + a * ak + (res === 'W' ? 0.75 : res === 'D' ? 0.25 : 0);
+  return base + g * gk + a * ak + (res === 'W' ? 0.75 : res === 'D' ? 0.25 : 0) + 0.75;
 }
 export const gradeFromTotal = (t: number): Grade => (t >= 9 ? 'S' : t >= 8 ? 'A' : t >= 6.5 ? 'B' : t >= 5 ? 'C' : 'D');
 
 const goalSide = (g: Match['goals'][number]) => (g.kind === 'og' ? (g.side === 'A' ? 'B' : 'A') : g.side);
 
-export type Entry = { matchId: string; date: string; createdAt: number; total: number; grade: Grade; g: number; a: number };
+export type Entry = { matchId: string; date: string; createdAt: number; total: number; grade: Grade; g: number; a: number; manual: boolean };
+
+/** Điểm một cầu thủ trong một trận (null nếu không ra sân). Admin chỉnh tay thì lấy điểm đã chỉnh. */
+export function playerMatch(p: { id: string; positions?: string[] }, m: Match): { total: number; manual: boolean; g: number; a: number } | null {
+  const side = m.teamA.players.includes(p.id) ? 'A' : m.teamB.players.includes(p.id) ? 'B' : null;
+  if (!side) return null;
+  const a = m.goals.filter(x => goalSide(x) === 'A').length, b = m.goals.filter(x => goalSide(x) === 'B').length;
+  const my = side === 'A' ? a : b, their = side === 'A' ? b : a;
+  const g = m.goals.filter(x => x.scorer === p.id && x.kind !== 'og').length;
+  const ast = m.goals.filter(x => x.assist === p.id).length;
+  const o = m.scores?.[p.id];
+  const manual = typeof o === 'number' && Number.isFinite(o);
+  const total = manual ? o : matchTotal(p.positions, their, g, ast, my > their ? 'W' : my === their ? 'D' : 'L');
+  return { total, manual, g, a: ast };
+}
+
+/** Điểm hiển thị: làm tròn 1 chữ số thập phân, tối đa 10 */
+export const shownScore = (t: number) => Math.min(10, Math.round(t * 10) / 10);
 
 /** Các trận cầu thủ đã ra sân (theo thời gian), kèm hạng và tổng điểm ngầm */
 export function entriesFor(p: Player, matches: Match[]): Entry[] {
   const out: Entry[] = [];
   for (const m of matches) {
-    const side = m.teamA.players.includes(p.id) ? 'A' : m.teamB.players.includes(p.id) ? 'B' : null;
-    if (!side) continue;
-    const a = m.goals.filter(x => goalSide(x) === 'A').length, b = m.goals.filter(x => goalSide(x) === 'B').length;
-    const my = side === 'A' ? a : b, their = side === 'A' ? b : a;
-    const g = m.goals.filter(x => x.scorer === p.id && x.kind !== 'og').length;
-    const ast = m.goals.filter(x => x.assist === p.id).length;
-    const total = matchTotal(p.positions, their, g, ast, my > their ? 'W' : my === their ? 'D' : 'L');
-    out.push({ matchId: m.id, date: m.date, createdAt: m.createdAt, total, grade: gradeFromTotal(total), g, a: ast });
+    const r = playerMatch(p, m); if (!r) continue;
+    out.push({ matchId: m.id, date: m.date, createdAt: m.createdAt, total: r.total, grade: gradeFromTotal(r.total), g: r.g, a: r.a, manual: r.manual });
   }
   return out.sort((x, y) => x.date.localeCompare(y.date) || x.createdAt - y.createdAt);
 }
@@ -61,7 +78,8 @@ export function currentForm(entries: Entry[]): Grade | null {
 }
 
 /** Thăng/giáng hạng theo tích lũy tối đa 3 trận gần nhất kể từ lần đổi hạng trước */
-export function tierFor(start: number, entries: Entry[]): number {
+export function tierFor(start: number, entries: Entry[], manual?: number | null): number {
+  if (manual && manual >= 6 && manual <= 9) return manual;
   let tier = Math.max(6, Math.min(9, start || 7));
   let acc: Grade[] = [];
   for (const e of entries) {
@@ -77,7 +95,7 @@ export type Info = { tier: number; form: Grade | null; played: number; g: number
 export function infoMap(players: Player[], matches: Match[]): Map<string, Info> {
   return new Map(players.map(p => {
     const entries = entriesFor(p, matches);
-    return [p.id, { tier: tierFor(p.startTier ?? 7, entries), form: currentForm(entries), played: entries.length, g: entries.reduce((n, e) => n + e.g, 0), a: entries.reduce((n, e) => n + e.a, 0), entries }];
+    return [p.id, { tier: tierFor(p.startTier ?? 7, entries, p.manualTier), form: currentForm(entries), played: entries.length, g: entries.reduce((n, e) => n + e.g, 0), a: entries.reduce((n, e) => n + e.a, 0), entries }];
   }));
 }
 
