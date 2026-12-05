@@ -54,7 +54,8 @@ export function playerMatch(p: { id: string; positions?: string[] }, m: Match): 
   const ast = m.goals.filter(x => x.assist === p.id).length;
   const o = m.scores?.[p.id];
   const manual = typeof o === 'number' && Number.isFinite(o);
-  const total = manual ? o : matchTotal(p.positions, their, g, ast, my > their ? 'W' : my === their ? 'D' : 'L');
+  const ov = m.positions?.[p.id];
+  const total = manual ? o : matchTotal(ov && ov.length ? ov : p.positions, their, g, ast, my > their ? 'W' : my === their ? 'D' : 'L');
   return { total, manual, g, a: ast };
 }
 

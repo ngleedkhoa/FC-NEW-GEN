@@ -15,8 +15,8 @@ export function FutCard({ row, info, onOpen }: { row: Row; info: Info; onOpen: (
         <Avatar p={p} size={70} tier={info.tier} animate={info.tier >= 8} />
       </div>
       <div className="min-w-0">
-        <div className="font-bold text-base leading-snug break-words">{p.name}</div>
-        <div className="flex flex-wrap gap-1 mt-1.5 min-h-[1.6rem]">
+        <div className="fut-name font-bold text-base">{p.name}</div>
+        <div className="flex flex-wrap content-start gap-1 mt-1.5 min-h-[3.1rem]">
           {(p.positions || []).slice(0, 3).map(x => <span key={x} className="tag bg-violet-500/20 text-violet-100 border-violet-400/45 !text-[.68rem]"><span>{x}</span></span>)}
           {!p.positions?.length && <span className="text-xs text-mist">Chưa chọn vị trí</span>}
         </div>

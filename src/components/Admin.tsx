@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { Check, KeyRound, LogOut, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
-import { call, fmtDate, norm, score, setAdminToken, sortMatches, today, useSwipe, type Data, type Goal, type Match, type Player } from '../lib';
+import { Check, ChevronDown, KeyRound, LogOut, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { call, fmtDate, norm, POSITIONS, score, setAdminToken, sortMatches, today, useSwipe, type Data, type Goal, type Match, type Player } from '../lib';
 import { infoMap, playerMatch, shownScore } from '../rules';
 import { Avatar, Crest, Empty, LogoPicker, Modal, Ovr, PageTitle, Seg, TypeTag } from './ui';
 
@@ -216,6 +216,8 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
   const [B, setB] = useState<string[]>(match?.teamB.players || []);
   const [goals, setGoals] = useState<Goal[]>((match?.goals || []).map(g => ({ ...g, kind: g.kind || 'normal' })));
   const [scores, setScores] = useState<Record<string, string>>(Object.fromEntries(Object.entries(match?.scores || {}).map(([k, v]) => [k, String(v)])));
+  const [posOv, setPosOv] = useState<Record<string, string[]>>(match?.positions || {});
+  const [openPos, setOpenPos] = useState<string | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const dual = type !== 'keo';            // đội B có cầu thủ của mình (nội bộ, derby)
@@ -246,7 +248,7 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
     if (goals.some(g => !g.scorer && !generic(g))) { setErr('Có bàn thắng chưa chọn cầu thủ. Hãy chọn người ghi bàn hoặc xóa bàn đó.'); return; }
     setBusy(true);
     try {
-      const b = { type, date, size, teamA: { name: nameA, players: A }, teamB: { name: nameB, players: B }, goals, scores: Object.fromEntries(Object.entries(scores).filter(([k, v]) => v.trim() !== '' && (A.includes(k) || B.includes(k))).map(([k, v]) => [k, Number(v.replace(',', '.'))])) };
+      const b = { type, date, size, teamA: { name: nameA, players: A }, teamB: { name: nameB, players: B }, goals, positions: Object.fromEntries(Object.entries(posOv).filter(([k, v]) => v.length && (A.includes(k) || B.includes(k)))), scores: Object.fromEntries(Object.entries(scores).filter(([k, v]) => v.trim() !== '' && (A.includes(k) || B.includes(k))).map(([k, v]) => [k, Number(v.replace(',', '.'))])) };
       await (match ? call(`admin/matches/${match.id}`, 'PUT', b, true) : call('admin/matches', 'POST', b, true));
       onSaved();
     } catch (e: any) { setErr(e.message); setBusy(false); }
@@ -291,7 +293,10 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
   };
 
   return (
-    <Modal wide title={match ? 'Sửa trận đấu' : 'Thêm trận mới'} onClose={onClose}>
+    <Modal wide title={match ? 'Sửa trận đấu' : 'Thêm trận mới'} onClose={onClose} footer={<div className="flex justify-end gap-2">
+      <button className="btn btn-ghost" onClick={onClose}>Hủy</button>
+      <button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Đang lưu…' : 'Lưu trận đấu'}</button>
+    </div>}>
       <div className="space-y-7">
         <section className="space-y-4">
           <h3 className="eyebrow">1. Loại trận và ngày</h3>
@@ -325,18 +330,52 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
         </section>
 
         <section className="space-y-3">
-          <h3 className="eyebrow">5. Chỉnh điểm trận thủ công (tuỳ chọn)</h3>
-          <p className="text-xs text-mist">Ô trống = điểm tự tính theo công thức. Nhập số (0–10) để ghi đè điểm trận của cầu thủ; phong độ tự cập nhật theo điểm này.</p>
+          <h3 className="eyebrow">5. Vị trí và điểm từng cầu thủ (tuỳ chọn)</h3>
+          <p className="text-xs text-mist">Bấm vào vị trí để đổi vị trí thi đấu trận này (tối đa 3, dùng khi cầu thủ đá trái sở trường). Điểm tự tính theo vị trí mới. Ô điểm trống = tự tính, nhập 0–10 để ghi đè.</p>
           <ul className="rounded-xl border border-line divide-y divide-line/50 bg-black/20">
             {[...A, ...B].map(id => {
               const p = pl(id); if (!p) return null;
-              const draft: Match = { id: 'draft', type, date, createdAt: 0, size, teamA: { name: nameA, players: A }, teamB: { name: nameB, players: B }, goals };
+              const draft: Match = { id: 'draft', type, date, createdAt: 0, size, teamA: { name: nameA, players: A }, teamB: { name: nameB, players: B }, goals, positions: posOv };
               const auto = playerMatch(p, draft);
+              const ov = posOv[id];
+              const eff = ov?.length ? ov : (p.positions || []);
+              const open = openPos === id;
+              const toggle = (pos: string) => {
+                const next = eff.includes(pos) ? eff.filter(x => x !== pos) : [...eff, pos];
+                if (next.length > 3) { setErr('Tối đa 3 vị trí cho một trận, hãy bỏ một vị trí trước.'); return; }
+                setErr('');
+                setPosOv(o => { const n = { ...o }; if (next.length) n[id] = next; else delete n[id]; return n; });
+              };
               return (
-                <li key={id} className="flex items-center gap-3 px-3 min-h-12">
-                  <Avatar p={p} size={28} /><span className="flex-1 min-w-0 break-words font-medium">{p.name}</span>
-                  <span className="text-xs text-mist shrink-0">Tự tính {auto ? shownScore(auto.total).toFixed(1) : '–'}</span>
-                  <input className="field !w-20 !py-1 text-center" inputMode="decimal" aria-label={`Điểm thủ công của ${p.name}`} placeholder="Auto" value={scores[id] ?? ''} onChange={e => setScores(sc => ({ ...sc, [id]: e.target.value }))} />
+                <li key={id} className="px-3 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <Avatar p={p} size={30} />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium leading-tight break-words">{p.name}</div>
+                      <button type="button" aria-expanded={open} aria-label={`Chỉnh vị trí của ${p.name}`} onClick={() => setOpenPos(open ? null : id)} className="mt-1 min-h-8 flex flex-wrap items-center gap-1 cursor-pointer touch-manipulation">
+                        {eff.length ? eff.map(x => <span key={x} className={`tag !text-[.68rem] ${ov?.length ? 'bg-amber-500/20 text-amber-100 border-amber-400/50' : 'bg-violet-500/20 text-violet-100 border-violet-400/45'}`}><span>{x}</span></span>) : <span className="text-xs text-mist">Chưa có vị trí</span>}
+                        <ChevronDown size={14} className={`text-mist transition-transform ${open ? 'rotate-180' : ''}`} />
+                      </button>
+                    </div>
+                    <div className="shrink-0 w-[4.5rem] text-center">
+                      <input className="field !w-full !px-1 !py-1 text-center" inputMode="decimal" aria-label={`Điểm thủ công của ${p.name}`} placeholder="Auto" value={scores[id] ?? ''} onChange={e => setScores(sc => ({ ...sc, [id]: e.target.value }))} />
+                      <div className="mt-0.5 text-[.68rem] text-mist">Tự tính {auto ? shownScore(auto.total).toFixed(1) : '–'}</div>
+                    </div>
+                  </div>
+                  {open && (
+                    <div className="mt-2 pt-2 border-t border-line/50">
+                      <div className="flex items-center justify-between gap-2 mb-2 text-xs text-mist">
+                        <span>Vị trí trận này ({eff.length}/3)</span>
+                        {ov?.length ? <button type="button" className="font-semibold text-violet-200 cursor-pointer min-h-8" onClick={() => setPosOv(o => { const n = { ...o }; delete n[id]; return n; })}>Dùng vị trí yêu thích</button> : null}
+                      </div>
+                      <div className="grid grid-cols-5 sm:grid-cols-7 gap-1.5">
+                        {POSITIONS.map(pos => { const on = eff.includes(pos); return (
+                          <button key={pos} type="button" aria-pressed={on} onClick={() => toggle(pos)} className={`relative min-h-10 rounded-lg border text-xs font-bold cursor-pointer touch-manipulation transition-colors ${on ? 'bg-violet-500 border-violet-300 text-white' : 'border-line text-mist hover:text-white'}`}>
+                            {pos}{on && <span className="absolute -top-1 -right-1 w-4 h-4 grid place-items-center rounded-full bg-white text-[#2a1a85] text-[.6rem] font-extrabold">{eff.indexOf(pos) + 1}</span>}
+                          </button>); })}
+                      </div>
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -345,10 +384,6 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
         </section>
 
         {err && <p className="text-sm text-rose-300" role="alert">{err}</p>}
-        <div className="flex justify-end gap-2 sticky bottom-0 -mx-5 px-5 py-3 bg-[#0d0a2e] border-t border-line">
-          <button className="btn btn-ghost" onClick={onClose}>Hủy</button>
-          <button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Đang lưu…' : 'Lưu trận đấu'}</button>
-        </div>
       </div>
     </Modal>
   );

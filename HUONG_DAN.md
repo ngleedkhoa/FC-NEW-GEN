@@ -58,3 +58,6 @@ Thư mục `public/assets` chứa hai phần lấy từ bộ taste-skill: hiệu
 - **Nhập trận** (admin): chọn loại trận, ngày, sân 5 hoặc sân 7, đội hình, bàn thắng, kiến tạo, penalty, phản lưới.
 
 - **Đội hình**: có 2 tab. Team of the Week (tự chọn theo phong độ) và Dream Team (tự chọn cầu thủ cho từng vị trí, chọn sân 5 hoặc 7, có nút Xuất ảnh PNG để đăng nhóm).
+- **Bình luận**: chỉ người viết mới xóa được bình luận của mình (admin cũng không xóa được).
+- **Cài web app**: mục Cá Nhân có phần "Tải web về máy" hướng dẫn cho iPhone và Android. Bản admin cài từ địa chỉ `https://<link-của-bạn>/admin` sẽ mở thẳng trang admin.
+- **Vị trí trong trận** (admin): khi thêm/sửa trận, mục 5 cho chỉnh tối đa 3 vị trí thi đấu thực tế của từng cầu thủ; điểm trận tự tính theo vị trí mới.

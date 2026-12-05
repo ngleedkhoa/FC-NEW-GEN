@@ -1,8 +1,44 @@
 import { useRef, useState } from 'react';
-import { LogOut } from 'lucide-react';
+import { ChevronDown, LogOut, Smartphone } from 'lucide-react';
 import { call, playerRows, POSITIONS, setPlayerToken, type Data } from '../lib';
 import { infoMap } from '../rules';
 import { Avatar, FormBadge, ImagePicker, Ovr, PageTitle } from './ui';
+
+/** Mục nổi gọn: bấm vào tiêu đề mới hiện hướng dẫn cài web app */
+function InstallGuide() {
+  const [open, setOpen] = useState(false);
+  const Steps = ({ title, steps }: { title: string; steps: string[] }) => (
+    <div>
+      <h3 className="font-bold text-white mb-2">{title}</h3>
+      <ol className="list-decimal pl-5 space-y-1.5 text-sm text-white/85">{steps.map(s => <li key={s}>{s}</li>)}</ol>
+    </div>
+  );
+  return (
+    <div className="panel mt-4 overflow-hidden">
+      <button type="button" aria-expanded={open} aria-controls="install-guide" onClick={() => setOpen(o => !o)} className="w-full min-h-14 px-5 sm:px-6 py-3 flex items-center gap-3 text-left cursor-pointer touch-manipulation">
+        <Smartphone size={18} className="text-violet-300 shrink-0" />
+        <span className="flex-1 font-bold">Tải web về máy (cài như ứng dụng)</span>
+        <ChevronDown size={18} className={`text-mist transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div id="install-guide" className="px-5 sm:px-6 pb-5 space-y-5 border-t border-line pt-4">
+          <Steps title="Cách cài Web App trên iPhone" steps={[
+            'Mở Safari và truy cập vào địa chỉ ứng dụng web.',
+            'Nhấn biểu tượng Chia sẻ (hình vuông có mũi tên hướng lên) ở thanh công cụ.',
+            'Cuộn xuống và chọn Thêm vào Màn hình chính.',
+            'Đặt tên ứng dụng (nếu muốn) rồi nhấn Thêm để biểu tượng xuất hiện ngoài màn hình chính.',
+          ]} />
+          <Steps title="Cách cài Web App trên Android (Chrome)" steps={[
+            'Mở Google Chrome và vào trang web cần dùng.',
+            'Nhấn biểu tượng ba chấm ở góc trên bên phải.',
+            'Chọn Thêm vào Màn hình chính hoặc Cài đặt ứng dụng.',
+            'Xác nhận tên và nhấn Thêm / Cài đặt để tạo lối tắt ứng dụng.',
+          ]} />
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function Profile({ data, reload }: { data: Data; reload: () => void }) {
   const me = data.me;
@@ -113,6 +149,7 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
         <button className="btn btn-primary" onClick={save}>Lưu thay đổi</button>
       </div>
       {msg && <p className={`mt-3 text-sm ${msg.ok ? 'text-emerald-300' : 'text-rose-300'}`} role="status">{msg.t}</p>}
+      <InstallGuide />
     </section>
   );
 }

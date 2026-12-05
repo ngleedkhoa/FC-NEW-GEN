@@ -21,6 +21,7 @@ type Match = {
   teamA: { name: string; players: string[] }; teamB: { name: string; players: string[] };
   goals: Goal[];
   scores?: Record<string, number>;
+  positions?: Record<string, string[]>;
 };
 type Comment = { id: string; matchId: string; playerId: string; text: string; at: number };
 type DB = { players: Player[]; matches: Match[]; comments: Comment[]; logoVer: number };
@@ -107,7 +108,14 @@ function cleanMatch(input: any, db: DB, id: string, createdAt: number): Match {
     const n = Number(v);
     if ((A.includes(k) || B.includes(k)) && v !== '' && v !== null && Number.isFinite(n)) scores[k] = Math.max(0, Math.min(10, Math.round(n * 100) / 100));
   }
-  return { id, type, date: input.date, createdAt, size: input.size === 5 ? 5 : 7, teamA, teamB, goals, ...(Object.keys(scores).length ? { scores } : {}) };
+  const VALID = ['GK', 'CB', 'RB', 'LB', 'CM', 'CDM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST', 'CF'];
+  const positions: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries(input.positions && typeof input.positions === 'object' ? input.positions : {})) {
+    if (!(A.includes(k) || B.includes(k)) || !Array.isArray(v)) continue;
+    const list = [...new Set((v as unknown[]).map(String).filter(x => VALID.includes(x)))].slice(0, 3);
+    if (list.length) positions[k] = list;
+  }
+  return { id, type, date: input.date, createdAt, size: input.size === 5 ? 5 : 7, teamA, teamB, goals, ...(Object.keys(scores).length ? { scores } : {}), ...(Object.keys(positions).length ? { positions } : {}) };
 }
 
 /* ---------- Xử lý yêu cầu ---------- */
@@ -158,10 +166,11 @@ async function route(req: Request): Promise<Response> {
 
   if (a === 'manifest' && method === 'GET') {
     const v = db.logoVer || 0;
+    const adm = new URL(req.url).searchParams.get('app') === 'admin'; // bản cài từ trang admin mở thẳng trang admin
     const icon = (sizes: string, purpose: string) => ({ src: `/api/icon?v=${v}`, sizes, type: 'image/png', purpose });
     return new Response(JSON.stringify({
-      name: 'FC New Gen', short_name: 'FC New Gen', description: 'Kết quả và thống kê FC New Gen',
-      start_url: '/', scope: '/', display: 'standalone', background_color: '#05050d', theme_color: '#05050d', lang: 'vi',
+      id: adm ? '/admin' : '/', name: adm ? 'FC New Gen Admin' : 'FC New Gen', short_name: adm ? 'FC Admin' : 'FC New Gen', description: 'Kết quả và thống kê FC New Gen',
+      start_url: adm ? '/admin' : '/', scope: '/', display: 'standalone', background_color: '#05050d', theme_color: '#05050d', lang: 'vi',
       icons: [icon('512x512', 'any'), icon('512x512', 'maskable'), icon('192x192', 'any')],
     }), { headers: { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
   }
@@ -236,7 +245,7 @@ async function route(req: Request): Promise<Response> {
     if (method === 'DELETE') {
       const cm = db.comments.find(x => x.id === b);
       if (!cm) throw bad('Không tìm thấy', 404);
-      if (!(auth?.r === 'admin' || (auth?.r === 'player' && cm.playerId === auth.id))) throw bad('Không có quyền', 403);
+      if (!(auth?.r === 'player' && cm.playerId === auth.id)) throw bad('Chỉ người viết mới xóa được bình luận của mình', 403);
       db.comments = db.comments.filter(x => x.id !== b);
       await saveDB(db);
       return json({ ok: true });

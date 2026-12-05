@@ -29,6 +29,14 @@ export default function App() {
   const hidden = useHideOnScroll();
   useDragScroll();
   const ver = data?.logoVer || 0;
+  useEffect(() => { // trang admin dùng manifest riêng và địa chỉ /admin để bản cài mở đúng trang admin
+    const isAdminPage = page === 'admin';
+    const path = location.pathname.replace(/\/+$/, '');
+    if (isAdminPage && path !== '/admin') history.replaceState(null, '', '/admin');
+    else if (!isAdminPage && path === '/admin') history.replaceState(null, '', '/' + location.hash);
+    document.querySelector<HTMLLinkElement>('link[rel="manifest"]')?.setAttribute('href', isAdminPage ? '/api/manifest?app=admin' : '/api/manifest');
+    document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', isAdminPage ? 'FC Admin' : 'FC New Gen');
+  }, [page]);
   useEffect(() => { // logo CLB = icon tab trình duyệt + icon khi thêm vào màn hình chính
     document.querySelectorAll<HTMLLinkElement>('link[data-icon]').forEach(l => { l.href = `/api/icon?v=${ver}`; });
   }, [ver]);

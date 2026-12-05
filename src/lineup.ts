@@ -7,7 +7,7 @@ export type Slot = { code: string; x: number; y: number }; // x, y tính theo % 
 export type Stat = { p: number; g: number; a: number; w: number; d: number; l: number; cs: number; ga: number };
 
 export const FORMATIONS: Record<Size, Formation[]> = {
-  5: [{ id: '2-1-1', lines: [2, 1, 1] }, { id: '1-2-1', lines: [1, 2, 1] }, { id: '1-1-2', lines: [1, 1, 2] }],
+  5: [{ id: '2-1-1', lines: [2, 1, 1] }, { id: '1-2-1', lines: [1, 2, 1] }, { id: '1-1-2', lines: [1, 1, 2] }, { id: '2-2', lines: [2, 0, 2] }],
   7: [{ id: '2-3-1', lines: [2, 3, 1] }, { id: '3-2-1', lines: [3, 2, 1] }, { id: '2-2-2', lines: [2, 2, 2] }, { id: '3-1-2', lines: [3, 1, 2] }],
 };
 

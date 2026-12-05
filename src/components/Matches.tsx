@@ -190,14 +190,14 @@ function Comments({ m, data, comments, reload, isAdmin }: { m: Match; data: Data
     if (!text.trim()) return;
     try { await call('comments', 'POST', { matchId: m.id, text }); setText(''); setErr(''); reload(); } catch (e: any) { setErr(e.message); }
   };
-  const del = async (id: string) => { try { await call(`comments/${id}`, 'DELETE', undefined, isAdmin); reload(); } catch (e: any) { setErr(e.message); } };
+  const del = async (id: string) => { try { await call(`comments/${id}`, 'DELETE'); reload(); } catch (e: any) { setErr(e.message); } };
   return (
     <div>
       <ul className="space-y-3">
         {comments.length === 0 && <li className="text-sm text-mist/70">Chưa có bình luận nào.</li>}
         {comments.map(c => {
           const p = pl(c.playerId);
-          const canDel = isAdmin || data.me?.id === c.playerId;
+          const canDel = data.me?.id === c.playerId;
           return (
             <li key={c.id} className="flex gap-3">
               <Avatar p={p} size={36} />

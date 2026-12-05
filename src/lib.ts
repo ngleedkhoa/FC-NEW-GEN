@@ -9,6 +9,7 @@ export type Match = {
   teamA: { name: string; players: string[] }; teamB: { name: string; players: string[] };
   goals: Goal[];
   scores?: Record<string, number>; // điểm trận do admin chỉnh tay (id cầu thủ → điểm)
+  positions?: Record<string, string[]>; // vị trí thi đấu thực tế trong trận do admin chỉnh (tối đa 3), thay cho vị trí yêu thích
 };
 export type Comment = { id: string; matchId: string; playerId: string; text: string; at: number };
 export type Data = { players: Player[]; matches: Match[]; comments: Comment[]; logoVer: number; isAdmin: boolean; me: Player | null };
@@ -48,7 +49,7 @@ export function useData() {
 }
 
 export function useHash() {
-  const get = () => (location.hash.replace(/^#\/?/, '') || 'matches');
+  const get = () => (location.hash.replace(/^#\/?/, '') || (location.pathname.replace(/\/+$/, '') === '/admin' ? 'admin' : 'matches'));
   const [h, setH] = useState(get);
   useEffect(() => { const f = () => { setH(get()); window.scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   return h;
