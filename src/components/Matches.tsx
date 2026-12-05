@@ -3,7 +3,7 @@ import { ChevronDown, CircleDot, Send, Target, Trash2, CalendarDays, Star, Undo2
 import { call, fmtDate, goalSide, inRange, score, shortName, sortMatches, type Data, type Goal, type Match } from '../lib';
 import { Avatar, Crest, DateFilter, Empty, Seg, TypeTag } from './ui';
 import { Hero } from './Hero';
-import { playerMatch, shownScore } from '../rules';
+import { mvpOf, playerMatch, shownScore } from '../rules';
 
 type Props = { data: Data; reload: () => void; isAdmin: boolean };
 type Filter = 'all' | 'keo' | 'noibo';
@@ -159,7 +159,7 @@ function Lineup({ m, data }: { m: Match; data: Data }) {
     const p = pl(id); const r = p && playerMatch(p, m);
     if (r) sc.set(id, shownScore(r.total));
   }
-  const best = Math.max(-1, ...sc.values());
+  const mvp = mvpOf(m, data.players);
   const block = (title: string, ids: string[], emptyText: string) => (
     <div className="min-w-0">
       <div className="eyebrow mb-3 break-words">{title}</div>
@@ -168,7 +168,7 @@ function Lineup({ m, data }: { m: Match; data: Data }) {
           {ids.map(id => { const v = sc.get(id); return (
             <li key={id} className="flex items-center gap-2 pl-1 pr-1.5 py-1 rounded-full bg-violet-500/10 border border-line text-sm">
               <Avatar p={pl(id)} size={26} /><span className="break-words">{shortName(pl(id)?.name || '')}</span>
-              {v !== undefined && <ScoreDot v={v} top={v === best} />}
+              {v !== undefined && <ScoreDot v={v} top={id === mvp} />}
             </li>); })}
         </ul>
       )}

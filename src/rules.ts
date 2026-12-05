@@ -15,11 +15,18 @@ const BASE: Record<string, [number, number]> = {
   CAM: [5.9, 0.15], LM: [5.9, 0.15], RM: [5.9, 0.15], LW: [5.9, 0.15], RW: [5.9, 0.15],
   ST: [5.75, 0.1], CF: [5.75, 0.1],
 };
-/** Điểm nền và thủ trận theo vị trí, dựa trên số bàn đội thủng lưới (GA); GK được +1.00 nếu GA <= 4 */
+/** Hệ số thưởng mỗi bậc ít bàn thua theo vị trí (tuyến dưới cao hơn) */
+const DEF_COEF: Record<string, number> = {
+  GK: 1.1, CB: 0.75, RB: 0.75, LB: 0.75, CDM: 0.7, CM: 0.7,
+  CAM: 0.65, LM: 0.65, RM: 0.65, LW: 0.65, RW: 0.65, ST: 0.6, CF: 0.6,
+};
+/** Số bậc thưởng theo số bàn thua của đội */
+const stepsFor = (ga: number) => (ga <= 3 ? 4 - ga : ga === 4 ? 0.5 : 0);
+/** Điểm vị trí = nền/thủ trận + thưởng thủ môn (GA <= 4: +1.00) + thưởng ít bàn thua của đội */
 function baseFor(pos: string, ga: number): number {
   const [b0, step] = BASE[pos] || BASE.CM;
   const base = ga <= 2 ? b0 - step * ga : Math.max(4, b0 - step * 2 - (ga - 2) * 0.45);
-  return base + (pos === 'GK' && ga <= 4 ? 1 : 0);
+  return base + (pos === 'GK' && ga <= 4 ? 1 : 0) + stepsFor(ga) * (DEF_COEF[pos] ?? DEF_COEF.CM);
 }
 /** Hệ số [mỗi bàn thắng, mỗi kiến tạo] theo vị trí */
 const COEF: Record<string, [number, number]> = {
@@ -38,7 +45,7 @@ export function matchTotal(positions: string[] | undefined, ga: number, g: numbe
   const gk = avg(ps.map(p => (COEF[p] || COEF.CM)[0])), ak = avg(ps.map(p => (COEF[p] || COEF.CM)[1]));
   return base + g * gk + a * ak + (res === 'W' ? 0.75 : res === 'D' ? 0.25 : 0) + 0.75;
 }
-export const gradeFromTotal = (t: number): Grade => (t >= 9 ? 'S' : t >= 8 ? 'A' : t >= 6.5 ? 'B' : t >= 5 ? 'C' : 'D');
+export const gradeFromTotal = (t: number): Grade => (t >= 9 ? 'S' : t >= 8 ? 'A' : t >= 6.5 ? 'B' : t >= 5.5 ? 'C' : 'D');
 
 const goalSide = (g: Match['goals'][number]) => (g.kind === 'og' ? (g.side === 'A' ? 'B' : 'A') : g.side);
 
@@ -110,4 +117,16 @@ export function strength(i?: Info): number {
 /** Thứ tự ưu tiên khi chọn Team of the Week: hạng S→D trước, cùng hạng thì so tổng điểm ngầm (giá trị 0..1) */
 export function perfOf(e: { grade: Grade; total: number }): number {
   return (GRADE_RANK[e.grade] / 4) * 0.8 + Math.max(0, Math.min(1, (e.total - 4) / 6)) * 0.2;
+}
+
+/** Cầu thủ MVP của trận (ngôi sao): điểm gốc cao nhất (không làm tròn, không chặn 10); bằng nhau thì nhiều G+A hơn, rồi theo thứ tự đội hình */
+export function mvpOf(m: Match, players: { id: string; positions?: string[] }[]): string | null {
+  let best: { id: string; total: number; ga: number } | null = null;
+  for (const id of [...m.teamA.players, ...m.teamB.players]) {
+    const p = players.find(x => x.id === id); const r = p && playerMatch(p, m);
+    if (!r) continue;
+    const cand = { id, total: r.total, ga: r.g + r.a };
+    if (!best || cand.total > best.total + 1e-9 || (Math.abs(cand.total - best.total) <= 1e-9 && cand.ga > best.ga)) best = cand;
+  }
+  return best?.id ?? null;
 }
