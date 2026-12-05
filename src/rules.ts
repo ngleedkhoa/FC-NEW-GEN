@@ -21,7 +21,7 @@ const DEF_COEF: Record<string, number> = {
   CAM: 0.65, LM: 0.65, RM: 0.65, LW: 0.65, RW: 0.65, ST: 0.6, CF: 0.6,
 };
 /** Số bậc thưởng theo số bàn thua của đội */
-const stepsFor = (ga: number) => (ga <= 3 ? 4 - ga : ga === 4 ? 0.5 : 0);
+const stepsFor = (ga: number) => (ga <= 3 ? 4 - ga : ga === 4 ? 0.25 : 0);
 /** Điểm vị trí = nền/thủ trận + thưởng thủ môn (GA <= 4: +1.00) + thưởng ít bàn thua của đội */
 function baseFor(pos: string, ga: number): number {
   const [b0, step] = BASE[pos] || BASE.CM;
