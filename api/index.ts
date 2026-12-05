@@ -18,7 +18,7 @@ const POSITIONS = ['GK', 'CB', 'RB', 'LB', 'CM', 'CDM', 'CAM', 'RM', 'LM', 'RW',
 type Goal = { id: string; side: 'A' | 'B'; kind: 'normal' | 'pen' | 'og'; scorer: string | null; assist: string | null };
 type Match = {
   id: string; type: 'noibo' | 'keo' | 'derby'; date: string; createdAt: number; size: 5 | 7;
-  teamA: { name: string; players: string[] }; teamB: { name: string; players: string[] };
+  teamA: { name: string; players: string[]; guest?: boolean }; teamB: { name: string; players: string[]; guest?: boolean };
   goals: Goal[];
   scores?: Record<string, number>;
   positions?: Record<string, string[]>;
@@ -91,16 +91,20 @@ function cleanMatch(input: any, db: DB, id: string, createdAt: number): Match {
   const B = type === 'keo' ? [] : lineup(input.teamB?.players).filter(x => !A.includes(x));
   if (!A.length) throw bad(type === 'noibo' ? 'Hãy chọn đội hình cho Đội A' : 'Hãy chọn đội hình cho đội mình');
   if (type === 'noibo' && !B.length) throw bad('Hãy chọn đội hình cho Đội B');
-  const teamA = { name: nm(input.teamA?.name, type === 'noibo' ? 'Đội A' : 'FC NEW GEN'), players: A };
-  const teamB = { name: nm(input.teamB?.name, type === 'keo' ? 'Đội khách' : type === 'derby' ? 'Đối thủ' : 'Đội B'), players: B };
+  // Cầu Ngoài: chỉ có ở derby và nội bộ, có thể ở cả hai đội; không có tài khoản, không được chấm điểm
+  const gA = type !== 'keo' && !!input.teamA?.guest, gB = type !== 'keo' && !!input.teamB?.guest;
+  const teamA = { name: nm(input.teamA?.name, type === 'noibo' ? 'Đội A' : 'FC NEW GEN'), players: A, ...(gA ? { guest: true } : {}) };
+  const teamB = { name: nm(input.teamB?.name, type === 'keo' ? 'Đội khách' : type === 'derby' ? 'Đối thủ' : 'Đội B'), players: B, ...(gB ? { guest: true } : {}) };
   const goals: Goal[] = (Array.isArray(input.goals) ? input.goals : []).slice(0, 100).flatMap((g: any): Goal[] => {
     const side = g?.side === 'B' ? 'B' : 'A';
     const kind = g?.kind === 'pen' ? 'pen' : g?.kind === 'og' ? 'og' : 'normal';
     const roster = side === 'A' ? A : B;
     const generic = side === 'B' && type !== 'noibo'; // người của đội đối thủ, không có trong CLB
-    const scorer = roster.includes(g?.scorer) ? g.scorer : null;
+    const hasGuest = side === 'A' ? gA : gB;
+    const inTeam = (x: any) => roster.includes(x) || (x === 'guest' && hasGuest);
+    const scorer = inTeam(g?.scorer) ? g.scorer : null;
     if (!scorer && !generic) return [];
-    const assist = kind === 'normal' && roster.includes(g?.assist) && g.assist !== scorer ? g.assist : null;
+    const assist = kind === 'normal' && inTeam(g?.assist) && g.assist !== scorer ? g.assist : null;
     return [{ id: g.id || uid(), side, kind, scorer, assist }];
   });
   const scores: Record<string, number> = {};

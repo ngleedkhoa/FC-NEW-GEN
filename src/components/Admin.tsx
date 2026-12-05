@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { Check, ChevronDown, KeyRound, LogOut, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
-import { call, fmtDate, norm, POSITIONS, score, setAdminToken, sortMatches, today, useSwipe, type Data, type Goal, type Match, type Player } from '../lib';
+import { Check, ChevronDown, KeyRound, LogOut, Pencil, Plus, Search, Trash2, X, UserRound } from 'lucide-react';
+import { call, fmtDate, norm, POSITIONS, score, setAdminToken, sortMatches, today, useSwipe, type Data, type Goal, type Match, type Player, GUEST, GUEST_NAME } from '../lib';
 import { infoMap, playerMatch, shownScore } from '../rules';
 import { Avatar, Crest, Empty, LogoPicker, Modal, Ovr, PageTitle, Seg, TypeTag } from './ui';
 
@@ -158,9 +158,9 @@ function MatchesAdmin({ data, reload }: { data: Data; reload: Reload }) {
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 /** Chọn đội hình: tìm tên, chạm cả dòng để chọn. Nội bộ / Derby: mỗi người có nút A / B. */
-function LineupPicker({ players, dual, labelA, labelB, A, B, onToggle, onAll, onClear }: {
-  players: Player[]; dual: boolean; labelA: string; labelB: string; A: string[]; B: string[];
-  onToggle: (side: 'A' | 'B', id: string) => void; onAll: () => void; onClear: () => void;
+function LineupPicker({ players, dual, labelA, labelB, A, B, guestA, guestB, onToggle, onGuest, onAll, onClear }: {
+  players: Player[]; dual: boolean; labelA: string; labelB: string; A: string[]; B: string[]; guestA: boolean; guestB: boolean;
+  onToggle: (side: 'A' | 'B', id: string) => void; onGuest: (side: 'A' | 'B') => void; onAll: () => void; onClear: () => void;
 }) {
   const [q, setQ] = useState('');
   const list = players.filter(p => norm(p.name).includes(norm(q)));
@@ -174,9 +174,20 @@ function LineupPicker({ players, dual, labelA, labelB, A, B, onToggle, onAll, on
         {!dual && <button type="button" className="btn btn-ghost" onClick={onAll}>Chọn tất cả</button>}
         <button type="button" className="btn btn-ghost" onClick={onClear}>Bỏ chọn</button>
       </div>
-      <p className="text-sm text-violet-200" role="status">{dual ? `A (${labelA}): ${A.length} · B (${labelB}): ${B.length}` : `Đã chọn ${A.length} cầu thủ`}</p>
+      <p className="text-sm text-violet-200" role="status">{dual ? `A (${labelA}): ${A.length}${guestA ? ' + ' + GUEST_NAME : ''} · B (${labelB}): ${B.length}${guestB ? ' + ' + GUEST_NAME : ''}` : `Đã chọn ${A.length} cầu thủ`}</p>
       {players.length === 0 && <p className="text-sm text-mist">Hãy thêm cầu thủ ở mục Cầu thủ trước.</p>}
       <ul className="max-h-72 overflow-y-auto overscroll-contain rounded-xl border border-line divide-y divide-line/50 bg-black/20">
+        {dual && (
+          <li className={`flex items-center gap-3 px-3 min-h-12 transition-colors ${guestA ? 'bg-violet-600/20' : guestB ? 'bg-blue-600/20' : 'bg-sky-400/5'}`}>
+            <span className="w-8 h-8 shrink-0 grid place-items-center rounded-full bg-sky-500/20 border border-sky-300/40 text-sky-200"><UserRound size={16} aria-hidden /></span>
+            <span className="flex-1 min-w-0"><span className="block font-medium break-words">{GUEST_NAME}</span><span className="block text-xs text-mist">Không có tài khoản, không chấm điểm. Chọn được cho cả hai đội.</span></span>
+            {(['A', 'B'] as const).map(side => {
+              const on = side === 'A' ? guestA : guestB;
+              return <button key={side} type="button" aria-pressed={on} aria-label={`${GUEST_NAME} vào ${side === 'A' ? labelA : labelB}`} onClick={() => onGuest(side)}
+                className={`w-11 h-11 shrink-0 rounded-lg border font-bold cursor-pointer transition-colors ${on ? (side === 'A' ? 'bg-violet-500 border-violet-300 text-white' : 'bg-blue-500 border-blue-300 text-white') : 'border-line text-mist hover:text-white'}`}>{side}</button>;
+            })}
+          </li>
+        )}
         {list.length === 0 && players.length > 0 && <li className="p-4 text-sm text-mist">Không tìm thấy.</li>}
         {list.map(p => {
           const inA = A.includes(p.id), inB = B.includes(p.id);
@@ -214,6 +225,8 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
   const [nameB, setNameB] = useState(match?.teamB.name || '');
   const [A, setA] = useState<string[]>(match?.teamA.players || []);
   const [B, setB] = useState<string[]>(match?.teamB.players || []);
+  const [guestA, setGuestA] = useState(!!match?.teamA.guest);
+  const [guestB, setGuestB] = useState(!!match?.teamB.guest);
   const [goals, setGoals] = useState<Goal[]>((match?.goals || []).map(g => ({ ...g, kind: g.kind || 'normal' })));
   const [scores, setScores] = useState<Record<string, string>>(Object.fromEntries(Object.entries(match?.scores || {}).map(([k, v]) => [k, String(v)])));
   const [posOv, setPosOv] = useState<Record<string, string[]>>(match?.positions || {});
@@ -226,9 +239,12 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
   const labelB = type === 'noibo' ? nameB || 'Đội B' : 'Đối thủ';
 
   const dropFrom = (ids: string[]) => setGoals(g => g.filter(x => !(x.scorer && ids.includes(x.scorer))).map(x => x.assist && ids.includes(x.assist) ? { ...x, assist: null } : x));
+  // bỏ Cầu Ngoài của một đội: xóa các bàn do Cầu Ngoài ghi và kiến tạo của họ ở đội đó
+  const dropGuest = (side: 'A' | 'B') => setGoals(g => g.filter(x => !(x.side === side && x.scorer === GUEST)).map(x => x.side === side && x.assist === GUEST ? { ...x, assist: null } : x));
+  const toggleGuest = (side: 'A' | 'B') => { const on = side === 'A' ? guestA : guestB; (side === 'A' ? setGuestA : setGuestB)(!on); if (on) dropGuest(side); };
   const switchType = (t: Match['type']) => {
     setType(t);
-    if (t === 'keo') { setB([]); setGoals(g => g.map(x => x.side === 'B' ? { ...x, scorer: null, assist: null } : x)); }
+    if (t === 'keo') { setB([]); setGuestA(false); setGuestB(false); setGoals(g => g.filter(x => x.scorer !== GUEST).map(x => ({ ...x, assist: x.assist === GUEST ? null : x.assist, ...(x.side === 'B' ? { scorer: null, assist: null } : {}) }))); }
     if (t === 'noibo') setGoals(g => g.filter(x => !(x.side === 'B' && !x.scorer)));
     setNameA(n => t === 'noibo' ? (n === 'FC NEW GEN' ? 'Đội A' : n) : (n === 'Đội A' ? 'FC NEW GEN' : n));
     setNameB(n => t === 'noibo' ? (['', 'Đội khách', 'Đối thủ'].includes(n) ? 'Đội B' : n) : t === 'derby' ? (['', 'Đội B', 'Đội khách'].includes(n) ? 'Đối thủ' : n) : (['Đội B', 'Đối thủ'].includes(n) ? '' : n));
@@ -248,7 +264,7 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
     if (goals.some(g => !g.scorer && !generic(g))) { setErr('Có bàn thắng chưa chọn cầu thủ. Hãy chọn người ghi bàn hoặc xóa bàn đó.'); return; }
     setBusy(true);
     try {
-      const b = { type, date, size, teamA: { name: nameA, players: A }, teamB: { name: nameB, players: B }, goals, positions: Object.fromEntries(Object.entries(posOv).filter(([k, v]) => v.length && (A.includes(k) || B.includes(k)))), scores: Object.fromEntries(Object.entries(scores).filter(([k, v]) => v.trim() !== '' && (A.includes(k) || B.includes(k))).map(([k, v]) => [k, Number(v.replace(',', '.'))])) };
+      const b = { type, date, size, teamA: { name: nameA, players: A, guest: dual && guestA }, teamB: { name: nameB, players: B, guest: dual && guestB }, goals, positions: Object.fromEntries(Object.entries(posOv).filter(([k, v]) => v.length && (A.includes(k) || B.includes(k)))), scores: Object.fromEntries(Object.entries(scores).filter(([k, v]) => v.trim() !== '' && (A.includes(k) || B.includes(k))).map(([k, v]) => [k, Number(v.replace(',', '.'))])) };
       await (match ? call(`admin/matches/${match.id}`, 'PUT', b, true) : call('admin/matches', 'POST', b, true));
       onSaved();
     } catch (e: any) { setErr(e.message); setBusy(false); }
@@ -256,6 +272,7 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
 
   const goalBlock = (side: 'A' | 'B') => {
     const roster = side === 'A' ? A : B;
+    const guestOn = dual && (side === 'A' ? guestA : guestB);
     const generic = side === 'B' && type !== 'noibo';   // có thể là người của đội đối thủ
     const list = goals.filter(g => g.side === side);
     const title = side === 'A' ? nameA || 'Đội A' : nameB || 'Đội B';
@@ -270,15 +287,16 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
                 <select className="field" aria-label="Loại bàn" value={kind} onChange={e => setGoal(g.id, { kind: e.target.value as Goal['kind'], assist: e.target.value === 'normal' ? g.assist : null })}>
                   {KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
                 </select>
-                {(roster.length > 0 || !generic) ? (
+                {(roster.length > 0 || guestOn || !generic) ? (
                   <select className="field" aria-label={kind === 'og' ? 'Cầu thủ phản lưới' : 'Người ghi bàn'} value={g.scorer || ''} onChange={e => setGoal(g.id, { scorer: e.target.value || null, assist: g.assist === e.target.value ? null : g.assist })}>
                     <option value="">{generic ? (kind === 'og' ? 'OG (cầu thủ đối thủ)' : 'Đối thủ') : (kind === 'og' ? 'Chọn cầu thủ phản lưới' : 'Chọn người ghi bàn')}</option>
                     {roster.map(id => <option key={id} value={id}>{pl(id)?.name}</option>)}
+                    {guestOn && <option value={GUEST}>{GUEST_NAME}</option>}
                   </select>
                 ) : <p className="min-h-11 flex items-center text-sm text-mist">{kind === 'og' ? 'OG (cầu thủ đối thủ)' : 'Đối thủ'}</p>}
-                {kind === 'normal' && roster.length > 0 && (
+                {kind === 'normal' && (roster.length > 0 || guestOn) && (
                   <select className="field" aria-label="Người kiến tạo" value={g.assist || ''} onChange={e => setGoal(g.id, { assist: e.target.value || null })}>
-                    <option value="">Không có kiến tạo</option>{roster.filter(id => id !== g.scorer).map(id => <option key={id} value={id}>{pl(id)?.name}</option>)}
+                    <option value="">Không có kiến tạo</option>{roster.filter(id => id !== g.scorer).map(id => <option key={id} value={id}>{pl(id)?.name}</option>)}{guestOn && g.scorer !== GUEST && <option value={GUEST}>{GUEST_NAME}</option>}
                   </select>
                 )}
                 {kind === 'og' && <p className="text-xs text-mist">Phản lưới: bàn được tính cho đội còn lại, không tính bàn hay kiến tạo cho ai.</p>}
@@ -316,9 +334,9 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
 
         <section className="space-y-3">
           <h3 className="eyebrow">3. Đội hình {dual ? '(A và B)' : 'đội mình'}</h3>
-          <LineupPicker players={data.players} dual={dual} labelA={labelA} labelB={labelB} A={A} B={B} onToggle={toggle}
+          <LineupPicker players={data.players} dual={dual} labelA={labelA} labelB={labelB} A={A} B={B} guestA={guestA} guestB={guestB} onToggle={toggle} onGuest={toggleGuest}
             onAll={() => setA(data.players.map(p => p.id))}
-            onClear={() => { setA([]); setB([]); setGoals(g => g.filter(x => x.side === 'B' && type !== 'noibo').map(x => ({ ...x, scorer: null, assist: null }))); }} />
+            onClear={() => { setA([]); setB([]); setGuestA(false); setGuestB(false); setGoals(g => g.filter(x => x.side === 'B' && type !== 'noibo').map(x => ({ ...x, scorer: null, assist: null }))); }} />
         </section>
 
         <section className="space-y-4">

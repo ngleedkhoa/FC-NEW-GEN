@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { CalendarDays, Shirt, Shuffle, TrendingUp, UserRound, Users } from 'lucide-react';
-import { useData, useDragScroll, useHash, useHideOnScroll, useSwipe } from './lib';
+import { useData, useDragScroll, useHash, useHideOnScroll, useScrollReveal, useSwipe } from './lib';
 import { Avatar, Crest } from './components/ui';
 import { Matches } from './components/Matches';
 import { Players } from './components/Players';
@@ -28,6 +28,7 @@ export default function App() {
   const idx = ORDER.indexOf(page);
   const hidden = useHideOnScroll();
   useDragScroll();
+  useScrollReveal();
   const ver = data?.logoVer || 0;
   useEffect(() => { // trang admin dùng manifest riêng và địa chỉ /admin để bản cài mở đúng trang admin
     const isAdminPage = page === 'admin';

@@ -224,3 +224,8 @@ body { font-family: var(--font-sans); font-synthesis: none; text-rendering: opti
 /* Thẻ cầu thủ: mọi thẻ cao bằng nhau (tên tối đa 2 dòng, vị trí chừa chỗ 2 hàng) */
 .fut { height: 100%; }
 .fut-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; min-height: 2.7em; overflow-wrap: anywhere; }
+
+/* ===== Scroll Reveal ===== */
+[data-sr="pending"] { opacity: 0; transform: translate3d(0, 24px, 0); }
+[data-sr="in"] { animation: srIn .65s var(--ease-enter) backwards; animation-delay: var(--sr-d, 0ms); }
+@keyframes srIn { from { opacity: 0; transform: translate3d(0, 24px, 0) scale(.985); } }

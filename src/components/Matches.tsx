@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { ChevronDown, CircleDot, Send, Target, Trash2, CalendarDays, Star, Undo2 } from 'lucide-react';
-import { call, fmtDate, goalSide, inRange, score, shortName, sortMatches, type Data, type Goal, type Match } from '../lib';
+import { ChevronDown, CircleDot, Send, Target, Trash2, CalendarDays, Star, Undo2, UserRound } from 'lucide-react';
+import { call, fmtDate, goalSide, inRange, score, shortName, sortMatches, type Data, type Goal, type Match, GUEST, GUEST_NAME } from '../lib';
 import { Avatar, Crest, DateFilter, Empty, Seg, TypeTag } from './ui';
 import { Hero } from './Hero';
 import { mvpOf, playerMatch, shownScore } from '../rules';
@@ -42,7 +42,7 @@ function MatchCard({ m, i, data, reload, isAdmin }: { m: Match; i: number; data:
   const res = m.type === 'noibo' ? null : s.a > s.b ? { t: 'Thắng', c: 'text-emerald-300 bg-emerald-500/15 border-emerald-400/40', r: '#34d399' } : s.a < s.b ? { t: 'Thua', c: 'text-rose-300 bg-rose-500/15 border-rose-400/40', r: '#fb7185' } : { t: 'Hòa', c: 'text-slate-200 bg-slate-500/20 border-slate-400/40', r: '#94a3b8' };
 
   return (
-    <article className="panel lift overflow-hidden rise" style={{ ['--i' as any]: Math.min(i, 8), borderColor: res ? `${res.r}55` : undefined }}>
+    <article className="panel lift overflow-hidden" style={{ ['--i' as any]: Math.min(i, 8), borderColor: res ? `${res.r}55` : undefined }}>
       <button type="button" aria-expanded={open} onClick={() => { setOpen(!open); setSeen(true); }} className="block w-full text-left cursor-pointer">
         <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-2.5 bg-black/25 border-b border-line text-xs">
           <div className="flex items-center gap-3 min-w-0">
@@ -101,7 +101,7 @@ function Details({ m, data, reload, isAdmin }: { m: Match; data: Data; reload: (
 
 /** Nội dung 1 bàn: Tên rút gọn / Tên (P) / Tên (OG) / Đối thủ / OG */
 function GoalRow({ g, data, idx }: { g: Goal; data: Data; idx: number }) {
-  const nm = (id: string | null) => { const n = data.players.find(p => p.id === id)?.name; return n ? shortName(n) : null; };
+  const nm = (id: string | null) => { if (id === GUEST) return GUEST_NAME; const n = data.players.find(p => p.id === id)?.name; return n ? shortName(n) : null; };
   const who = nm(g.scorer);
   const kind = g.kind || 'normal';
   const Icon = kind === 'og' ? Undo2 : kind === 'pen' ? Target : CircleDot;
@@ -160,24 +160,25 @@ function Lineup({ m, data }: { m: Match; data: Data }) {
     if (r) sc.set(id, shownScore(r.total));
   }
   const mvp = mvpOf(m, data.players);
-  const block = (title: string, ids: string[], emptyText: string) => (
+  const block = (title: string, ids: string[], emptyText: string, guest?: boolean) => (
     <div className="min-w-0">
       <div className="eyebrow mb-3 break-words">{title}</div>
-      {ids.length === 0 ? <p className="text-sm text-mist/70">{emptyText}</p> : (
+      {ids.length === 0 && !guest ? <p className="text-sm text-mist/70">{emptyText}</p> : (
         <ul className="flex flex-wrap gap-2">
           {ids.map(id => { const v = sc.get(id); return (
             <li key={id} className="flex items-center gap-2 pl-1 pr-1.5 py-1 rounded-full bg-violet-500/10 border border-line text-sm">
               <Avatar p={pl(id)} size={26} /><span className="break-words">{shortName(pl(id)?.name || '')}</span>
               {v !== undefined && <ScoreDot v={v} top={id === mvp} />}
             </li>); })}
+          {guest && <li className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-sky-400/10 border border-sky-300/30 text-sm"><span className="w-[26px] h-[26px] grid place-items-center rounded-full bg-sky-500/25 text-sky-200"><UserRound size={14} aria-hidden /></span>{GUEST_NAME}</li>}
         </ul>
       )}
     </div>
   );
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-6">
-      {block(m.teamA.name, m.teamA.players, 'Chưa có đội hình')}
-      {m.type !== 'keo' && block(m.teamB.name, m.teamB.players, 'Không có cầu thủ của CLB')}
+      {block(m.teamA.name, m.teamA.players, 'Chưa có đội hình', m.teamA.guest)}
+      {m.type !== 'keo' && block(m.teamB.name, m.teamB.players, 'Không có cầu thủ của CLB', m.teamB.guest)}
     </div>
   );
 }

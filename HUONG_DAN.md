@@ -61,3 +61,12 @@ Thư mục `public/assets` chứa hai phần lấy từ bộ taste-skill: hiệu
 - **Bình luận**: chỉ người viết mới xóa được bình luận của mình (admin cũng không xóa được).
 - **Cài web app**: mục Cá Nhân có phần "Tải web về máy" hướng dẫn cho iPhone và Android. Bản admin cài từ địa chỉ `https://<link-của-bạn>/admin` sẽ mở thẳng trang admin.
 - **Vị trí trong trận** (admin): khi thêm/sửa trận, mục 5 cho chỉnh tối đa 3 vị trí thi đấu thực tế của từng cầu thủ; điểm trận tự tính theo vị trí mới.
+
+## Cầu Ngoài
+- Trong trận **Derby** và **Nội bộ**, bước chọn đội hình có thêm dòng **Cầu Ngoài** với hai nút A và B (có thể bật cả hai, tức là mỗi đội có một Cầu Ngoài).
+- Cầu Ngoài có trong danh sách người ghi bàn và người kiến tạo (cả penalty và phản lưới). Không có tài khoản, không được chấm điểm, không vào bảng cầu thủ.
+- Ở kết quả trận hiện là "Cầu Ngoài" (đầy đủ), ví dụ "Cầu Ngoài (P)", "Cầu Ngoài (OG)", "Kiến tạo: Cầu Ngoài".
+- Trận Kèo không có Cầu Ngoài.
+
+## Scroll Reveal
+Các khối (thẻ, bảng, tiêu đề mục, thanh tab...) hiện dần khi cuộn tới. Tự tắt nếu thiết bị bật giảm chuyển động.

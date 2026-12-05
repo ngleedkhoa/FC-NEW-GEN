@@ -3,10 +3,13 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 export type Player = { id: string; name: string; avatarVer: number; username?: string; positions?: string[]; number?: number | null; formAdj?: number; startTier?: number; manualTier?: number | null; manualAt?: number | null };
 export const POSITIONS = ['GK', 'CB', 'RB', 'LB', 'CM', 'CDM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST', 'CF'];
 export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
+/** Cầu Ngoài: người chơi ngoài CLB (derby, nội bộ). Không có tài khoản, không được chấm điểm. Dùng làm người ghi bàn / kiến tạo bằng mã GUEST. */
+export const GUEST = 'guest';
+export const GUEST_NAME = 'Cầu Ngoài';
 export type Goal = { id: string; side: 'A' | 'B'; kind?: 'normal' | 'pen' | 'og'; scorer: string | null; assist: string | null };
 export type Match = {
   id: string; type: 'noibo' | 'keo' | 'derby'; date: string; createdAt: number; size?: 5 | 7;
-  teamA: { name: string; players: string[] }; teamB: { name: string; players: string[] };
+  teamA: { name: string; players: string[]; guest?: boolean }; teamB: { name: string; players: string[]; guest?: boolean };
   goals: Goal[];
   scores?: Record<string, number>; // điểm trận do admin chỉnh tay (id cầu thủ → điểm)
   positions?: Record<string, string[]>; // vị trí thi đấu thực tế trong trận do admin chỉnh (tối đa 3), thay cho vị trí yêu thích
@@ -211,5 +214,35 @@ export function useDragScroll() {
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     return () => { document.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
+  }, []);
+}
+
+/** Scroll Reveal: các khối (thẻ, bảng, tiêu đề mục, tab...) hiện dần khi cuộn tới. Tự tắt nếu máy bật giảm chuyển động. */
+export function useScrollReveal() {
+  useEffect(() => {
+    const root = document.getElementById('main');
+    if (!root || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const SEL = '.panel, .block3d, .fut, article, .tabs, h2, [data-reveal]';
+    const SKIP = '.reveal, .pc-card, .hero, .visual, .pitch-box, .sr-only, .modal-in, .modal-bg, .skeleton, [data-noreveal], [role="dialog"]';
+    const io = new IntersectionObserver(entries => {
+      let i = 0;
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const el = e.target as HTMLElement;
+        el.style.setProperty('--sr-d', `${Math.min(i++, 6) * 70}ms`);
+        el.setAttribute('data-sr', 'in');
+        io.unobserve(el);
+      }
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+    const prep = (el: Element) => {
+      if (el.hasAttribute('data-sr') || el.closest(SKIP) || el.parentElement?.closest('[data-sr]')) return;
+      el.setAttribute('data-sr', 'pending');
+      io.observe(el);
+    };
+    const scan = (n: Element) => { if (n.matches(SEL)) prep(n); n.querySelectorAll(SEL).forEach(prep); };
+    scan(root);
+    const mo = new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) scan(n as Element); })));
+    mo.observe(root, { childList: true, subtree: true });
+    return () => { mo.disconnect(); io.disconnect(); };
   }, []);
 }
