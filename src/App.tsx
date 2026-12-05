@@ -71,7 +71,7 @@ export default function App() {
         </div>
       </header>
 
-      <main id="main" ref={main} className="wrap swipe-area relative z-10 pt-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:pb-12 min-h-[70dvh]">
+      <main id="main" ref={main} className={`wrap swipe-area relative z-10 pt-5 ${page === 'admin' ? 'pb-[calc(2rem+env(safe-area-inset-bottom))]' : 'pb-[calc(6.5rem+env(safe-area-inset-bottom))]'} sm:pb-12 min-h-[70dvh]`}>
         <div key={page} className={anim.current.cls}>
           {!data ? (
             error ? <div className="py-24 text-center text-rose-300" role="alert">{error}</div> : (
@@ -87,7 +87,7 @@ export default function App() {
         </div>
       </main>
 
-      <nav className={`dock sm:hidden ${hidden ? 'nav-hidden' : ''}`} aria-label="Điều hướng">
+      <nav className={`dock sm:hidden ${hidden ? 'nav-hidden' : ''} ${page === 'admin' ? '!hidden' : ''}`} aria-label="Điều hướng">
         {NAV.map(n => (
           <a key={n.id} href={`#/${n.id}`} aria-current={page === n.id ? 'page' : undefined} className={`dock-item ${page === n.id ? 'on' : ''}`}>
             <n.icon size={19} />{n.short}

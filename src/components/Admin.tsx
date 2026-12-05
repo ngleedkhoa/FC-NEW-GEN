@@ -293,10 +293,7 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
   };
 
   return (
-    <Modal wide title={match ? 'Sửa trận đấu' : 'Thêm trận mới'} onClose={onClose} footer={<div className="flex justify-end gap-2">
-      <button className="btn btn-ghost" onClick={onClose}>Hủy</button>
-      <button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Đang lưu…' : 'Lưu trận đấu'}</button>
-    </div>}>
+    <Modal wide title={match ? 'Sửa trận đấu' : 'Thêm trận mới'} onClose={onClose}>
       <div className="space-y-7">
         <section className="space-y-4">
           <h3 className="eyebrow">1. Loại trận và ngày</h3>
@@ -384,6 +381,10 @@ function MatchEditor({ data, match, onClose, onSaved }: { data: Data; match: Mat
         </section>
 
         {err && <p className="text-sm text-rose-300" role="alert">{err}</p>}
+        <div className="flex justify-end gap-2 sticky bottom-0 -mx-5 px-5 py-3 bg-[#0d0a2e] border-t border-line">
+          <button className="btn btn-ghost" onClick={onClose}>Hủy</button>
+          <button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Đang lưu…' : 'Lưu trận đấu'}</button>
+        </div>
       </div>
     </Modal>
   );

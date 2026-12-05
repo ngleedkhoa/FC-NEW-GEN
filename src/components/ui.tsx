@@ -95,17 +95,16 @@ export function DateFilter({ from, to, onChange }: { from: string; to: string; o
   );
 }
 
-export function Modal({ title, onClose, children, wide, footer }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; footer?: ReactNode }) {
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o; }; }, []);
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/80 modal-bg" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <div data-noswipe className={`panel panel-solid modal-in w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} max-h-[92dvh] flex flex-col overflow-hidden !rounded-b-none sm:!rounded-b-[1.25rem]`}>
-        <div className="shrink-0 flex items-center justify-between px-5 py-3.5 border-b border-line bg-[#120d3d]">
+      <div data-noswipe className={`panel panel-solid modal-in w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} max-h-[92dvh] overflow-y-auto overscroll-contain !rounded-b-none sm:!rounded-b-[1.25rem] pb-[env(safe-area-inset-bottom)]`}>
+        <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-3.5 border-b border-line bg-[#120d3d]">
           <h2 className="h-display text-2xl">{title}</h2>
           <button onClick={onClose} aria-label="Đóng" className="w-11 h-11 grid place-items-center rounded-lg hover:bg-white/10 active:scale-95 transition cursor-pointer"><X size={18} /></button>
         </div>
-        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 ${footer ? '' : 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]'}`}>{children}</div>
-        {footer && <div className="shrink-0 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-line bg-[#0d0a2e] shadow-[0_-10px_20px_-10px_rgba(0,0,0,.6)]">{footer}</div>}
+        <div className="p-5">{children}</div>
       </div>
     </div>
   );
