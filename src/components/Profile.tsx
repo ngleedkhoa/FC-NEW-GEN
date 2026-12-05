@@ -3,6 +3,7 @@ import { ChevronDown, LogOut, Smartphone } from 'lucide-react';
 import { call, playerRows, POSITIONS, setPlayerToken, type Data } from '../lib';
 import { infoMap } from '../rules';
 import { Avatar, FormBadge, ImagePicker, Ovr, PageTitle } from './ui';
+import { AvatarFX } from './AvatarShards';
 
 /** Mục nổi gọn: bấm vào tiêu đề mới hiện hướng dẫn cài web app */
 function InstallGuide() {
@@ -102,7 +103,7 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
     <section className="max-w-2xl mx-auto">
       <PageTitle title={me.name} right={<button className="btn btn-ghost" onClick={() => { setPlayerToken(null); reload(); }}><LogOut size={15} />Đăng xuất</button>} />
       <div className="panel p-5 sm:p-6 flex flex-wrap items-center gap-5">
-        <Avatar p={me} size={88} tier={info.tier} animate />
+        <AvatarFX p={me} size={88} tier={info.tier} animate />
         <div className="flex-1 min-w-[200px]">
           <div className="grid grid-cols-3 gap-3 text-center mb-4">
             {[['PL', r.played], ['G', r.goals], ['A', r.assists]].map(([l, v]) => <div key={l as string}><div className="score text-4xl">{v}</div><div className="text-xs text-mist mt-1">{l}</div></div>)}
