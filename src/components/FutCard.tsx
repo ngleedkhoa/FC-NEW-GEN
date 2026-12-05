@@ -1,6 +1,7 @@
 import type { Row } from '../lib';
 import type { Info } from '../rules';
 import { Avatar, FormBadge, Ovr } from './ui';
+import { AvatarFX } from './AvatarShards';
 
 /** Thẻ cầu thủ kiểu FUT: Overall lớn, phong độ hiện tại, avatar có khung theo hạng, 3 vị trí ưu tiên, PL / G / A */
 export function FutCard({ row, info, onOpen }: { row: Row; info: Info; onOpen: () => void }) {
@@ -12,7 +13,7 @@ export function FutCard({ row, info, onOpen }: { row: Row; info: Info; onOpen: (
           <Ovr tier={info.tier} className="text-5xl" />
           <div className="mt-2 flex items-center gap-1.5"><FormBadge grade={info.form} /><span className="hidden sm:inline text-[.68rem] text-mist">Phong độ</span></div>
         </div>
-        <Avatar p={p} size={70} tier={info.tier} animate={info.tier >= 8} />
+        <AvatarFX p={p} size={70} tier={info.tier} animate={info.tier >= 8} reach={8} />
       </div>
       <div className="min-w-0">
         <div className="fut-name font-bold text-base">{p.name}</div>
