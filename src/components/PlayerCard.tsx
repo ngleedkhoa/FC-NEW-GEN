@@ -4,6 +4,7 @@ import { topMates } from '../lineup';
 import type { Info } from '../rules';
 import type { Match, Player, Row } from '../lib';
 import { Avatar, FormBadge, Ovr } from './ui';
+import { AvatarFX } from './AvatarShards';
 
 /** Thẻ cầu thủ: nổi lên và xoay vào. Thống kê bên trái, avatar có khung theo hạng bên phải. */
 export function PlayerCard({ row, info, matches, players, infos, onClose }: { row: Row; info: Info; matches: Match[]; players: Player[]; infos: Map<string, Info>; onClose: () => void }) {
@@ -62,7 +63,7 @@ export function PlayerCard({ row, info, matches, players, infos, onClose }: { ro
                   </dl>
                 </div>
                 <div className="pc-photo">
-                  <Avatar p={p} size={96} tier={info.tier} animate />
+                  <AvatarFX p={p} size={96} tier={info.tier} animate />
                   <span className="pc-num" aria-hidden>{p.number ?? ''}</span>
                 </div>
               </div>
