@@ -71,8 +71,8 @@ Thư mục `public/assets` chứa hai phần lấy từ bộ taste-skill: hiệu
 ## Scroll Reveal
 Các khối (thẻ, bảng, tiêu đề mục, thanh tab...) hiện dần khi cuộn tới. Tự tắt nếu thiết bị bật giảm chuyển động.
 
-## Đội Hình: Team of the Week, Dream Team, Chia Team
-Mục Đội Hình có ba mục nhỏ. Chia Team (trước đây là mục riêng) nằm cùng Team of the Week và Dream Team.
+## Đội Hình và Cửa Hàng
+Mục Đội Hình có Team of the Week và Dream Team. Mục Cửa Hàng có Thẻ cầu thủ, Daily Game và Chia Team.
 
 ## Cửa hàng và GenPoint (GP)
 - GP kiếm từ các trận đã đá: thắng +100, hòa +50; phong độ trận S/A/B/C/D lần lượt +200/150/100/50/0. Daily Game: mỗi lượt tham gia +20, ghi bàn tổng +100.

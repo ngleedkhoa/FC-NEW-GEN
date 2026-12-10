@@ -4,15 +4,16 @@ import { call, fmtGP, playerRows, type Data, type Item, type Player, type Row } 
 import { infoMap, type Info } from '../rules';
 import { FutCard } from './FutCard';
 import { DailyGame } from './DailyGame';
+import { Teams } from './Teams';
 import { PageTitle, Seg } from './ui';
 
 const SAMPLE: Player = { id: 'sample', name: 'Cầu thủ mẫu', avatarVer: 0, positions: ['ST', 'CF', 'LW'], number: null };
 export const SAMPLE_ROW: Row = { p: SAMPLE, played: 12, goals: 9, assists: 5, ga: 14, wins: 7, draws: 2, losses: 3 };
 export const SAMPLE_INFO: Info = { tier: 8, form: 'A', played: 12, g: 9, a: 5, entries: [] };
 
-/** Cửa hàng: mua thẻ cầu thủ bằng GenPoint (GP) và chơi Daily Game */
+/** Cửa hàng: mua thẻ cầu thủ bằng GenPoint (GP) chơi Daily Game, và Chia Team */
 export function Shop({ data, reload }: { data: Data; reload: () => void }) {
-  const [tab, setTab] = useState<'cards' | 'daily'>('cards');
+  const [tab, setTab] = useState<'cards' | 'daily' | 'teams'>('cards');
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const me = data.me;
@@ -40,7 +41,7 @@ export function Shop({ data, reload }: { data: Data; reload: () => void }) {
   return (
     <section>
       <PageTitle title="Cửa hàng" />
-      <div className="panel p-4 sm:p-5 mb-4">
+      {tab !== 'teams' && <div className="panel p-4 sm:p-5 mb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="w-11 h-11 grid place-items-center rounded-full bg-amber-400/15 border border-amber-300/40 text-amber-200"><Coins size={22} aria-hidden /></span>
@@ -51,8 +52,8 @@ export function Shop({ data, reload }: { data: Data; reload: () => void }) {
             <li>Phong độ trận S/A/B/C/D: +200/150/100/50/0 GP</li>
           </ul>
         </div>
-      </div>
-      <div className="mb-4"><Seg full value={tab} onChange={setTab} options={[{ id: 'cards', label: 'Thẻ cầu thủ' }, { id: 'daily', label: 'Daily Game' }]} /></div>
+      </div>}
+      <div className="mb-4"><Seg full value={tab} onChange={setTab} options={[{ id: 'cards', label: 'Thẻ cầu thủ' }, { id: 'daily', label: 'Daily Game' }, { id: 'teams', label: 'Chia Team' }]} /></div>
       {msg && <p className={`mb-3 text-sm ${msg.ok ? 'text-emerald-300' : 'text-rose-300'}`} role="status">{msg.t}</p>}
 
       {tab === 'cards' && (
@@ -72,6 +73,7 @@ export function Shop({ data, reload }: { data: Data; reload: () => void }) {
         )
       )}
       {tab === 'daily' && <DailyGame data={data} reload={reload} />}
+      {tab === 'teams' && <Teams data={data} />}
 
       {me && !!me.gpLog?.length && tab === 'cards' && (
         <div className="panel p-4 sm:p-5 mt-6">

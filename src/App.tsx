@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { CalendarDays, Shirt, Shuffle, TrendingUp, UserRound, Users } from 'lucide-react';
+import { CalendarDays, Shirt, ShoppingBag, TrendingUp, UserRound, Users } from 'lucide-react';
 import { useData, useDragScroll, useHash, useHideOnScroll, useScrollReveal, useSwipe } from './lib';
 import { Avatar, Crest } from './components/ui';
 import { Matches } from './components/Matches';
@@ -8,14 +8,14 @@ import { Form } from './components/Form';
 import { Profile } from './components/Profile';
 import { Admin } from './components/Admin';
 import { LineupHub } from './components/LineupHub';
-import { Teams } from './components/Teams';
+import { Shop } from './components/Shop';
 
 const NAV = [
   { id: 'matches', label: 'Trận Đấu', short: 'Trận Đấu', icon: CalendarDays },
   { id: 'players', label: 'Cầu Thủ', short: 'Cầu Thủ', icon: Users },
   { id: 'form', label: 'Phong Độ Đội', short: 'Phong Độ', icon: TrendingUp },
   { id: 'lineup', label: 'Đội Hình', short: 'Đội Hình', icon: Shirt },
-  { id: 'teams', label: 'Chia Team', short: 'Chia Team', icon: Shuffle },
+  { id: 'shop', label: 'Cửa Hàng', short: 'Cửa Hàng', icon: ShoppingBag },
   { id: 'profile', label: 'Cá Nhân', short: 'Cá Nhân', icon: UserRound },
 ];
 
@@ -81,7 +81,7 @@ export default function App() {
           ) : page === 'players' ? <Players data={data} />
             : page === 'form' ? <Form data={data} />
             : page === 'lineup' ? <LineupHub data={data} />
-            : page === 'teams' ? <Teams data={data} />
+            : page === 'shop' ? <Shop data={data} reload={reload} />
             : page === 'profile' ? <Profile data={data} reload={reload} />
             : page === 'admin' ? <Admin data={data} reload={reload} />
             : <Matches data={data} reload={reload} isAdmin={data.isAdmin} />}
