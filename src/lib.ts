@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
-export type Player = { id: string; name: string; avatarVer: number; username?: string; positions?: string[]; number?: number | null; formAdj?: number; startTier?: number; manualTier?: number | null; manualAt?: number | null;
-  equipped?: string | null; gp?: number; owned?: string[]; dailyDone?: boolean; gpLog?: { at: number; amount: number; note: string }[] };
-/** Vật phẩm cửa hàng: skin thẻ cầu thủ */
-export type Item = { id: string; name: string; club?: string; price: number; c1: string; c2: string; pattern: 'vstripes' | 'hband' | 'diag' | 'plain'; num?: number | null; imgVer?: number };
-export const fmtGP = (n: number) => n.toLocaleString('vi-VN');
+export type Player = { id: string; name: string; avatarVer: number; username?: string; positions?: string[]; number?: number | null; formAdj?: number; startTier?: number; manualTier?: number | null; manualAt?: number | null };
 export const POSITIONS = ['GK', 'CB', 'RB', 'LB', 'CM', 'CDM', 'CAM', 'RM', 'LM', 'RW', 'LW', 'ST', 'CF'];
 export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
 /** Cầu Ngoài: người chơi ngoài CLB (derby, nội bộ). Không có tài khoản, không được chấm điểm. Dùng làm người ghi bàn / kiến tạo bằng mã GUEST. */
@@ -19,7 +15,7 @@ export type Match = {
   positions?: Record<string, string[]>; // vị trí thi đấu thực tế trong trận do admin chỉnh (tối đa 3), thay cho vị trí yêu thích
 };
 export type Comment = { id: string; matchId: string; playerId: string; text: string; at: number };
-export type Data = { players: Player[]; matches: Match[]; comments: Comment[]; logoVer: number; isAdmin: boolean; items: Item[]; me: Player | null };
+export type Data = { players: Player[]; matches: Match[]; comments: Comment[]; logoVer: number; isAdmin: boolean; me: Player | null };
 
 const TK = 'fcng_token';
 const AK = 'fcng_admin';

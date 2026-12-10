@@ -2,12 +2,11 @@ import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { topMates } from '../lineup';
 import type { Info } from '../rules';
-import type { Item, Match, Player, Row } from '../lib';
+import type { Match, Player, Row } from '../lib';
 import { Avatar, FormBadge, Ovr } from './ui';
-import { SkinLayer } from './Skins';
 
 /** Thẻ cầu thủ: nổi lên và xoay vào. Thống kê bên trái, avatar có khung theo hạng bên phải. */
-export function PlayerCard({ row, info, matches, players, infos, skin, onClose }: { row: Row; info: Info; matches: Match[]; players: Player[]; infos: Map<string, Info>; skin?: Item | null; onClose: () => void }) {
+export function PlayerCard({ row, info, matches, players, infos, onClose }: { row: Row; info: Info; matches: Match[]; players: Player[]; infos: Map<string, Info>; onClose: () => void }) {
   const { p } = row;
   const tilt = useRef<HTMLDivElement>(null);
   const mates = topMates(p.id, matches).slice(0, 3);
@@ -36,7 +35,6 @@ export function PlayerCard({ row, info, matches, players, infos, skin, onClose }
       <div className="min-h-full grid place-items-center p-4" onMouseDown={e => e.target === e.currentTarget && onClose()}>
         <div className="pc-stage w-full max-w-xl">
           <div className={`pc-card fut t${info.tier} panel-solid relative overflow-hidden !gap-0 !p-0 cursor-default`}>
-            <SkinLayer item={skin} />
             <button onClick={onClose} aria-label="Đóng hồ sơ" className="absolute right-2 top-2 z-10 w-11 h-11 grid place-items-center rounded-lg hover:bg-white/10 cursor-pointer transition-colors"><X size={18} /></button>
             <div ref={tilt} onPointerMove={move} onPointerLeave={leave} className="pc-tilt p-5 sm:p-7">
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 sm:gap-6 items-center">

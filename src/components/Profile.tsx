@@ -108,7 +108,6 @@ export function Profile({ data, reload }: { data: Data; reload: () => void }) {
             {[['PL', r.played], ['G', r.goals], ['A', r.assists]].map(([l, v]) => <div key={l as string}><div className="score text-4xl">{v}</div><div className="text-xs text-mist mt-1">{l}</div></div>)}
           </div>
           <p className="flex items-center gap-3 mb-4"><Ovr tier={info.tier} className="text-4xl" /><span className="flex items-center gap-2 text-sm text-mist"><FormBadge grade={info.form} />Phong độ hiện tại</span></p>
-          <p className="mb-4 text-sm text-mist">GP: <b className="text-amber-200 tabular-nums">{(me.gp ?? 0).toLocaleString('vi-VN')}</b> · <a href="#/shop" className="text-violet-300 font-semibold underline underline-offset-2">Vào cửa hàng</a></p>
           <ImagePicker label="Tải ảnh đại diện từ máy" onPick={async d => { try { await call('me/avatar', 'POST', { dataUrl: d }); reload(); } catch (e: any) { setMsg({ ok: false, t: e.message }); } }} />
         </div>
       </div>
