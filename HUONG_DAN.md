@@ -73,3 +73,12 @@ Các khối (thẻ, bảng, tiêu đề mục, thanh tab...) hiện dần khi cu
 
 ## Đội Hình: Team of the Week, Dream Team, Chia Team
 Mục Đội Hình có ba mục nhỏ: Team of the Week, Dream Team và Chia Team.
+
+## Quả Bóng Vàng (bình chọn kín cầu thủ hay nhất tháng)
+- **Admin** (tab "Bóng vàng"): chọn tháng, đặt giờ bắt đầu và giờ kết thúc (bỏ trống thì mở ngay, không giới hạn giờ), có thể sửa, khóa, mở lại hoặc xóa đợt bình chọn. Ứng viên là cầu thủ đã ra sân ít nhất một trận trong tháng. Admin không xem được phiếu trước khi công bố.
+- **Cầu thủ** đăng nhập, chọn 3 cầu thủ theo thứ tự hạng 1, 2, 3 (không chọn chính mình), có thể đổi phiếu cho tới khi đóng.
+- **Công bố kết quả** khi một trong ba điều kiện đúng: mọi người đã bình chọn xong, hết giờ bình chọn, hoặc admin khóa. Khi đó hiện cầu thủ thắng giải và bảng xếp hạng đầy đủ của tháng.
+- Trang Quả Bóng Vàng dùng theme vàng gold riêng.
+
+## Thẻ cầu thủ
+Thẻ và hồ sơ cầu thủ dùng nền CSS nhẹ (gradient, sọc chéo, đường sân, logo CLB nghiêng), không có hạt hay mảnh bay quanh thẻ. Màu Overall và khung avatar theo hạng giữ nguyên.

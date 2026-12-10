@@ -24,7 +24,9 @@ type Match = {
   positions?: Record<string, string[]>;
 };
 type Comment = { id: string; matchId: string; playerId: string; text: string; at: number };
-type DB = { players: Player[]; matches: Match[]; comments: Comment[]; logoVer: number };
+/** Quả Bóng Vàng: bình chọn kín cầu thủ hay nhất tháng. votes[mã người bình chọn] = danh sách tối đa 3 cầu thủ theo thứ tự hạng 1, 2, 3 */
+type Ballot = { month: string; startAt?: number | null; endAt?: number | null; locked: boolean; votes: Record<string, string[]> };
+type DB = { players: Player[]; matches: Match[]; comments: Comment[]; logoVer: number; ballots?: Record<string, Ballot> };
 
 /* ---------- Lưu trữ ---------- */
 const redisUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -126,6 +128,44 @@ function cleanMatch(input: any, db: DB, id: string, createdAt: number): Match {
   return { id, type, date: input.date, createdAt, size: input.size === 5 ? 5 : 7, teamA, teamB, goals, ...(Object.keys(scores).length ? { scores } : {}), ...(Object.keys(positions).length ? { positions } : {}) };
 }
 
+/* ---------- Quả Bóng Vàng ---------- */
+const BALLOT_POINTS = [5, 3, 1];
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+/** Ứng viên: cầu thủ đã ra sân ít nhất một trận trong tháng */
+function ballotCandidates(db: DB, month: string): string[] {
+  const ids = new Set<string>();
+  for (const m of db.matches) if (m.date.startsWith(month)) for (const id of [...m.teamA.players, ...m.teamB.players]) ids.add(id);
+  return db.players.filter(p => ids.has(p.id)).map(p => p.id);
+}
+/** Trạng thái: kết quả chỉ hiện khi admin khóa, hết giờ, hoặc mọi người cần bình chọn đều đã bình chọn */
+function ballotState(b: Ballot, db: DB) {
+  const cands = ballotCandidates(db, b.month);
+  const voters = db.players.filter(p => cands.some(c => c !== p.id));
+  const voted = voters.filter(p => b.votes[p.id]).length;
+  const now = Date.now();
+  const ended = !!b.endAt && now > b.endAt;
+  const allVoted = voters.length > 0 && voted === voters.length;
+  const revealed = b.locked || ended || allVoted;
+  const status = revealed ? 'closed' : !b.startAt || now >= b.startAt ? 'open' : 'upcoming';
+  return { cands, voters, voted, revealed, status, reason: b.locked ? 'locked' : ended ? 'ended' : allVoted ? 'all' : null };
+}
+function ballotView(b: Ballot, db: DB, meId?: string) {
+  const st = ballotState(b, db);
+  let results: { id: string; points: number; firsts: number; votes: number }[] | null = null;
+  if (st.revealed) {
+    const acc = new Map<string, { points: number; firsts: number; votes: number }>();
+    for (const picks of Object.values(b.votes)) picks.forEach((id, i) => { const r = acc.get(id) || { points: 0, firsts: 0, votes: 0 }; r.points += BALLOT_POINTS[i] || 0; if (i === 0) r.firsts++; r.votes++; acc.set(id, r); });
+    const nameOf = (id: string) => db.players.find(p => p.id === id)?.name || '';
+    results = st.cands.map(id => ({ id, ...(acc.get(id) || { points: 0, firsts: 0, votes: 0 }) }))
+      .sort((x, y) => y.points - x.points || y.firsts - x.firsts || y.votes - x.votes || nameOf(x.id).localeCompare(nameOf(y.id), 'vi'));
+  }
+  return {
+    month: b.month, startAt: b.startAt ?? null, endAt: b.endAt ?? null, locked: b.locked, status: st.status, reason: st.reason,
+    candidates: st.cands, voted: st.voted, total: st.voters.length,
+    myVote: meId ? b.votes[meId] || null : null, canVote: !!meId && st.voters.some(p => p.id === meId), results,
+  };
+}
+
 /* ---------- Xử lý yêu cầu ---------- */
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -189,8 +229,28 @@ async function route(req: Request): Promise<Response> {
     return json({
       players: db.players.map(p => (isAdmin ? { ...pub(p), username: p.username } : pub(p))),
       matches: db.matches, comments: db.comments, logoVer: db.logoVer, isAdmin,
+      ballots: Object.values(db.ballots || {}).sort((x, y) => y.month.localeCompare(x.month)).map(b => ballotView(b, db, me?.id)),
       me: me ? { ...pub(me), username: me.username } : null,
     });
+  }
+
+  // ----- Bình chọn Quả Bóng Vàng -----
+  if (a === 'ballot' && b === 'vote' && method === 'POST') {
+    const me = auth?.r === 'player' ? db.players.find(p => p.id === auth.id) : null;
+    if (!me) throw bad('Bạn cần đăng nhập để bình chọn', 401);
+    const bl = db.ballots?.[String(body.month)];
+    if (!bl) throw bad('Không tìm thấy đợt bình chọn', 404);
+    const st = ballotState(bl, db);
+    if (st.status === 'upcoming') throw bad('Đợt bình chọn này chưa mở');
+    if (st.status === 'closed') throw bad('Đợt bình chọn này đã đóng');
+    const options = st.cands.filter(c => c !== me.id);
+    const picks: string[] = Array.isArray(body.picks) ? body.picks.map(String) : [];
+    if (!options.length) throw bad('Không có ứng viên để bạn bình chọn');
+    if (new Set(picks).size !== picks.length || picks.some(x => !options.includes(x))) throw bad('Lựa chọn không hợp lệ (không chọn trùng, không tự bình chọn cho mình)');
+    if (picks.length !== Math.min(3, options.length)) throw bad(`Hãy chọn đủ ${Math.min(3, options.length)} cầu thủ theo thứ tự hạng 1, 2, 3`);
+    bl.votes[me.id] = picks;
+    await saveDB(db);
+    return json({ ok: true });
   }
 
   // ----- Cầu thủ đã đăng nhập -----
@@ -330,6 +390,34 @@ async function route(req: Request): Promise<Response> {
     if (b === 'matches' && c && method === 'DELETE') {
       db.matches = db.matches.filter(m => m.id !== c);
       db.comments = db.comments.filter(x => x.matchId !== c);
+      await saveDB(db);
+      return json({ ok: true });
+    }
+    // ----- Quả Bóng Vàng (admin chỉ đặt khung thời gian và khóa, không xem được phiếu trước khi công bố) -----
+    if (b === 'ballot' && method === 'POST' && !c) {
+      const month = String(body.month || '');
+      if (!MONTH_RE.test(month)) throw bad('Tháng không hợp lệ');
+      const num = (v: any) => (v === null || v === undefined || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : NaN);
+      const startAt = num(body.startAt), endAt = num(body.endAt);
+      if (Number.isNaN(startAt) || Number.isNaN(endAt)) throw bad('Thời gian không hợp lệ');
+      if (startAt !== null && endAt !== null && endAt <= startAt) throw bad('Giờ kết thúc phải sau giờ bắt đầu');
+      db.ballots = db.ballots || {};
+      if (!db.ballots[month] && ballotCandidates(db, month).length < 2) throw bad('Tháng này chưa có đủ 2 cầu thủ ra sân để bình chọn');
+      const cur = db.ballots[month] || { month, locked: false, votes: {} };
+      db.ballots[month] = { ...cur, startAt, endAt };
+      await saveDB(db);
+      return json({ ok: true });
+    }
+    if (b === 'ballot' && c && d === 'lock' && method === 'POST') {
+      const bl = db.ballots?.[c];
+      if (!bl) throw bad('Không tìm thấy đợt bình chọn', 404);
+      bl.locked = !!body.locked;
+      await saveDB(db);
+      return json({ ok: true });
+    }
+    if (b === 'ballot' && c && !d && method === 'DELETE') {
+      if (!db.ballots?.[c]) throw bad('Không tìm thấy đợt bình chọn', 404);
+      delete db.ballots[c];
       await saveDB(db);
       return json({ ok: true });
     }

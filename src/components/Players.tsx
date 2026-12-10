@@ -95,7 +95,7 @@ export function Players({ data }: { data: Data }) {
           {view === 'cards' && (
             <ul className="grid grid-cols-2 lg:grid-cols-3 gap-3">
               {[...rows].sort((a, b) => infos.get(b.p.id)!.tier - infos.get(a.p.id)!.tier || GRADE_RANK[infos.get(b.p.id)!.form || 'D'] - GRADE_RANK[infos.get(a.p.id)!.form || 'D'] || b.ga - a.ga).map(r => (
-                <li key={r.p.id} className="flex"><FutCard row={r} info={infos.get(r.p.id)!} onOpen={() => setOpen(r.p.id)} /></li>
+                <li key={r.p.id} className="flex"><FutCard row={r} info={infos.get(r.p.id)!} logoVer={data.logoVer} onOpen={() => setOpen(r.p.id)} /></li>
               ))}
             </ul>
           )}
@@ -176,7 +176,7 @@ export function Players({ data }: { data: Data }) {
 
       {(() => {
         const r = open ? (rows.find(x => x.p.id === open)) : undefined;
-        return r ? <PlayerCard key={r.p.id} row={r} info={infos.get(r.p.id)!} infos={infos} matches={ms} players={data.players} onClose={() => setOpen(null)} /> : null;
+        return r ? <PlayerCard key={r.p.id} row={r} info={infos.get(r.p.id)!} infos={infos} logoVer={data.logoVer} matches={ms} players={data.players} onClose={() => setOpen(null)} /> : null;
       })()}
     </section>
   );

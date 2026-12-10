@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
+import { BallotAdmin } from './BallotAdmin';
 import { Check, ChevronDown, KeyRound, LogOut, Pencil, Plus, Search, Trash2, X, UserRound } from 'lucide-react';
 import { call, fmtDate, norm, POSITIONS, score, setAdminToken, sortMatches, today, useSwipe, type Data, type Goal, type Match, type Player, GUEST, GUEST_NAME } from '../lib';
 import { infoMap, playerMatch, shownScore } from '../rules';
 import { Avatar, Crest, Empty, LogoPicker, Modal, Ovr, PageTitle, Seg, TypeTag } from './ui';
 
-const TABS = [{ id: 'matches', label: 'Trận đấu' }, { id: 'players', label: 'Cầu thủ' }, { id: 'logo', label: 'Logo CLB' }] as const;
+const TABS = [{ id: 'matches', label: 'Trận đấu' }, { id: 'players', label: 'Cầu thủ' }, { id: 'ballon', label: 'Bóng vàng' }, { id: 'logo', label: 'Logo CLB' }] as const;
 type Tab = (typeof TABS)[number]['id'];
 type Reload = () => Promise<Data | null>;
 
@@ -58,6 +59,7 @@ export function Admin({ data, reload }: { data: Data; reload: Reload }) {
         <div key={tab} className={anim}>
           {tab === 'matches' && <MatchesAdmin data={data} reload={reload} />}
           {tab === 'players' && <PlayersAdmin data={data} reload={reload} />}
+          {tab === 'ballon' && <BallotAdmin data={data} reload={reload} />}
           {tab === 'logo' && (
             <div className="panel p-5 sm:p-6 flex flex-wrap items-center gap-6">
               <div className="w-28 h-28 [&>*]:w-full! [&>*]:h-full!"><Crest own logoVer={data.logoVer} size={112} /></div>

@@ -1,0 +1,166 @@
+import { useMemo, useState } from 'react';
+import { Check, Clock, Lock, Trophy } from 'lucide-react';
+import { call, fmtMonth, type BallotView, type Data } from '../lib';
+import { infoMap } from '../rules';
+import { Avatar, Empty } from './ui';
+
+const fmtTime = (ms: number) => new Date(ms).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+export const windowText = (b: Pick<BallotView, 'startAt' | 'endAt'>) =>
+  b.startAt || b.endAt ? `${b.startAt ? 'Từ ' + fmtTime(b.startAt) : 'Mở ngay'}${b.endAt ? ' đến ' + fmtTime(b.endAt) : ', không giới hạn giờ'}` : 'Không giới hạn thời gian, admin sẽ khóa bình chọn';
+export const STATUS: Record<BallotView['status'], [string, string]> = {
+  open: ['Đang mở', 'text-emerald-300 bg-emerald-500/15 border-emerald-400/40'],
+  upcoming: ['Sắp mở', 'text-sky-200 bg-sky-400/15 border-sky-300/40'],
+  closed: ['Đã công bố', 'text-amber-200 bg-amber-400/15 border-amber-300/50'],
+};
+
+/** Quả Bóng Vàng: bình chọn kín cầu thủ hay nhất tháng; kết quả chỉ hiện sau khi mọi người bình chọn xong, hết giờ hoặc admin khóa */
+export function Ballon({ data, reload }: { data: Data; reload: () => void }) {
+  const list = data.ballots;
+  const [month, setMonth] = useState(() => (list.find(b => b.status === 'open') || list[0])?.month || '');
+  const b = list.find(x => x.month === month) || list[0];
+  const infos = useMemo(() => infoMap(data.players, data.matches), [data.players, data.matches]);
+
+  return (
+    <section>
+      <div className="bb-hero mb-5">
+        <div className="relative flex items-center gap-4">
+          <span className="w-14 h-14 shrink-0 grid place-items-center rounded-full bg-gradient-to-b from-[#ffe58a] to-[#c98a07] text-[#2a1b00] shadow-[0_10px_20px_-8px_rgba(244,184,31,.7)]"><Trophy size={28} aria-hidden /></span>
+          <div className="min-w-0">
+            <h1 className="font-extrabold text-3xl sm:text-4xl leading-tight bb-gold">Quả Bóng Vàng</h1>
+            <p className="text-sm text-mist mt-1">Bình chọn kín cầu thủ hay nhất tháng của FC New Gen.</p>
+          </div>
+        </div>
+      </div>
+
+      {!b ? <Empty>Chưa có đợt bình chọn nào. Admin sẽ mở bình chọn vào cuối tháng.</Empty> : (
+        <div className="space-y-5">
+          {list.length > 1 && (
+            <div className="scroll-x snap-x -mx-1 px-1 pb-1" role="tablist" aria-label="Chọn tháng">
+              <div className="flex gap-2 w-max">
+                {list.map(x => (
+                  <button key={x.month} role="tab" aria-selected={x.month === b.month} onClick={() => setMonth(x.month)}
+                    className={`min-h-11 px-4 rounded-xl border text-sm font-semibold cursor-pointer transition ${x.month === b.month ? 'bg-gradient-to-b from-[#ffe58a] to-[#e5a516] text-[#2a1b00] border-[#fff3b0]' : 'border-line text-mist hover:text-white'}`}>Tháng {fmtMonth(x.month)}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          <Status b={b} />
+          {b.status === 'closed' ? <Results b={b} data={data} infos={infos} /> : <Hidden b={b} />}
+          {b.status === 'open' && <Vote key={b.month} b={b} data={data} infos={infos} reload={reload} />}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Status({ b }: { b: BallotView }) {
+  const [label, tone] = STATUS[b.status];
+  const pct = b.total ? Math.round((b.voted / b.total) * 100) : 0;
+  return (
+    <div className="panel p-4 sm:p-5 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-extrabold text-xl">Tháng {fmtMonth(b.month)}</h2>
+        <span className={`tag ${tone}`}><span>{label}</span></span>
+      </div>
+      <p className="flex items-start gap-2 text-sm text-mist"><Clock size={15} className="mt-0.5 shrink-0" aria-hidden />{windowText(b)}</p>
+      <div>
+        <div className="flex justify-between text-xs text-mist mb-1.5"><span>Đã bình chọn</span><span className="tabular-nums">{b.voted}/{b.total} người</span></div>
+        <div className="bb-bar" role="progressbar" aria-valuemin={0} aria-valuemax={b.total} aria-valuenow={b.voted} aria-label="Tiến độ bình chọn"><span style={{ width: `${pct}%` }} /></div>
+      </div>
+    </div>
+  );
+}
+
+function Hidden({ b }: { b: BallotView }) {
+  return (
+    <div className="panel p-5 flex items-start gap-3">
+      <Lock size={20} className="mt-0.5 shrink-0 text-amber-200" aria-hidden />
+      <p className="text-sm text-mist">{b.status === 'upcoming' ? 'Đợt bình chọn chưa mở.' : 'Phiếu bầu được giữ kín.'} Bảng xếp hạng chỉ hiện khi mọi người đã bình chọn xong, hết giờ bình chọn hoặc admin khóa bình chọn.</p>
+    </div>
+  );
+}
+
+function Vote({ b, data, infos, reload }: { b: BallotView; data: Data; infos: ReturnType<typeof infoMap>; reload: () => void }) {
+  const me = data.me;
+  const [picks, setPicks] = useState<string[]>(b.myVote || []);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  if (!me) return <div className="panel p-5 text-sm text-mist">Đăng nhập ở mục <a href="#/profile" className="text-violet-300 font-semibold underline underline-offset-2">Cá Nhân</a> để bình chọn.</div>;
+  if (!b.canVote) return <div className="panel p-5 text-sm text-mist">Tháng này chưa có ứng viên nào để bạn bình chọn.</div>;
+  const options = b.candidates.filter(id => id !== me.id);
+  const need = Math.min(3, options.length);
+  const toggle = (id: string) => { setMsg(null); setPicks(p => (p.includes(id) ? p.filter(x => x !== id) : p.length < need ? [...p, id] : p)); };
+  const send = async () => {
+    setBusy(true); setMsg(null);
+    try { await call('ballot/vote', 'POST', { month: b.month, picks }); setMsg({ ok: true, t: 'Đã gửi bình chọn kín. Bạn có thể đổi lại cho tới khi đợt bình chọn đóng.' }); reload(); }
+    catch (e: any) { setMsg({ ok: false, t: e.message }); }
+    setBusy(false);
+  };
+  return (
+    <div className="panel p-4 sm:p-5 space-y-4">
+      <div>
+        <h2 className="font-extrabold text-xl">{b.myVote ? 'Bình chọn của bạn' : 'Bình chọn cầu thủ hay nhất'}</h2>
+        <p className="text-sm text-mist mt-1">Chạm lần lượt {need} cầu thủ theo thứ tự hạng 1, 2{need > 2 ? ', 3' : ''}. Hạng 1 được 5 điểm, hạng 2 được 3 điểm, hạng 3 được 1 điểm. Bạn không thể chọn chính mình. Phiếu bầu được giữ kín, kể cả với admin.</p>
+      </div>
+      <ul className="grid sm:grid-cols-2 gap-2">
+        {options.map(id => {
+          const p = data.players.find(x => x.id === id); if (!p) return null;
+          const rank = picks.indexOf(id) + 1;
+          return (
+            <li key={id}>
+              <button type="button" aria-pressed={rank > 0} onClick={() => toggle(id)} className={`w-full min-h-14 flex items-center gap-3 px-3 py-2 rounded-xl border text-left cursor-pointer transition-colors ${rank ? 'border-amber-300/70 bg-amber-400/15' : 'border-line hover:bg-white/5'}`}>
+                <Avatar p={p} size={38} tier={infos.get(id)?.tier} />
+                <span className="flex-1 min-w-0"><span className="block font-semibold break-words">{p.name}</span>{!!p.positions?.length && <span className="block text-xs text-mist">{p.positions.slice(0, 3).join(' · ')}</span>}</span>
+                <span className={`bb-rank ${rank ? `r${rank}` : ''}`}>{rank || ''}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {msg && <p className={`text-sm ${msg.ok ? 'text-emerald-300' : 'text-rose-300'}`} role="status">{msg.t}</p>}
+      <button className="btn btn-primary w-full sm:w-auto" disabled={busy || picks.length !== need} onClick={send}><Check size={16} />{b.myVote ? 'Cập nhật bình chọn' : 'Gửi bình chọn'}</button>
+    </div>
+  );
+}
+
+function Results({ b, data, infos }: { b: BallotView; data: Data; infos: ReturnType<typeof infoMap> }) {
+  const res = b.results || [];
+  const top = res[0];
+  const winner = top && top.points > 0 ? data.players.find(p => p.id === top.id) : undefined;
+  const max = Math.max(1, ...res.map(r => r.points));
+  return (
+    <div className="space-y-5">
+      <div className="bb-hero text-center">
+        <div className="relative flex flex-col items-center gap-3">
+          <Trophy size={26} className="text-amber-200" aria-hidden />
+          <div className="text-sm font-semibold text-amber-100">Quả Bóng Vàng tháng {fmtMonth(b.month)}</div>
+          {winner ? (<>
+            <Avatar p={winner} size={96} tier={infos.get(winner.id)?.tier} animate />
+            <div className="font-extrabold text-3xl sm:text-4xl leading-tight bb-gold break-words max-w-full">{winner.name}</div>
+            <div className="text-sm text-mist">{top!.points} điểm · {top!.firsts} lượt xếp hạng nhất</div>
+          </>) : <p className="text-sm text-mist py-4">Chưa có phiếu bầu nào trong đợt này.</p>}
+        </div>
+      </div>
+      <div className="panel p-4 sm:p-5">
+        <h2 className="font-extrabold text-xl mb-3">Bảng xếp hạng tháng {fmtMonth(b.month)}</h2>
+        <ol className="divide-y divide-line/50">
+          {res.map((r, i) => {
+            const p = data.players.find(x => x.id === r.id); if (!p) return null;
+            return (
+              <li key={r.id} className="flex items-center gap-3 py-2.5">
+                <span className={`bb-rank ${i < 3 && r.points > 0 ? `r${i + 1}` : ''}`}>{i + 1}</span>
+                <Avatar p={p} size={38} tier={infos.get(r.id)?.tier} />
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold break-words">{p.name}</div>
+                  <div className="text-xs text-mist">{r.firsts} lượt hạng nhất · {r.votes} lượt được chọn</div>
+                  <div className="bb-bar mt-1.5"><span style={{ width: `${(r.points / max) * 100}%` }} /></div>
+                </div>
+                <div className="text-right shrink-0"><div className="score text-3xl">{r.points}</div><div className="text-[.68rem] text-mist">điểm</div></div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
+  );
+}

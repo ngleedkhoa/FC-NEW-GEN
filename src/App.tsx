@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { CalendarDays, Shirt, TrendingUp, UserRound, Users } from 'lucide-react';
+import { CalendarDays, Shirt, TrendingUp, Trophy, UserRound, Users } from 'lucide-react';
 import { useData, useDragScroll, useHash, useHideOnScroll, useScrollReveal, useSwipe } from './lib';
 import { Avatar, Crest } from './components/ui';
 import { Matches } from './components/Matches';
@@ -8,12 +8,14 @@ import { Form } from './components/Form';
 import { Profile } from './components/Profile';
 import { Admin } from './components/Admin';
 import { LineupHub } from './components/LineupHub';
+import { Ballon } from './components/Ballon';
 
 const NAV = [
   { id: 'matches', label: 'Trận Đấu', short: 'Trận Đấu', icon: CalendarDays },
   { id: 'players', label: 'Cầu Thủ', short: 'Cầu Thủ', icon: Users },
   { id: 'form', label: 'Phong Độ Đội', short: 'Phong Độ', icon: TrendingUp },
   { id: 'lineup', label: 'Đội Hình', short: 'Đội Hình', icon: Shirt },
+  { id: 'ballon', label: 'Quả Bóng Vàng', short: 'Bóng Vàng', icon: Trophy },
   { id: 'profile', label: 'Cá Nhân', short: 'Cá Nhân', icon: UserRound },
 ];
 
@@ -49,7 +51,7 @@ export default function App() {
   useSwipe(main, dir => { const n = ORDER[idx + dir]; if (n) location.hash = `#/${n}`; }, idx >= 0);
 
   return (
-    <div className="relative min-h-[100dvh]">
+    <div className="relative min-h-[100dvh]" data-theme={page === 'ballon' ? 'gold' : undefined}>
       <a className="skip" href="#main">Bỏ qua điều hướng</a>
       <div className="bg-fx" aria-hidden><i className="orb o1" /><i className="orb o2" /></div>
 
@@ -79,6 +81,7 @@ export default function App() {
           ) : page === 'players' ? <Players data={data} />
             : page === 'form' ? <Form data={data} />
             : page === 'lineup' ? <LineupHub data={data} />
+            : page === 'ballon' ? <Ballon data={data} reload={reload} />
             : page === 'profile' ? <Profile data={data} reload={reload} />
             : page === 'admin' ? <Admin data={data} reload={reload} />
             : <Matches data={data} reload={reload} isAdmin={data.isAdmin} />}
