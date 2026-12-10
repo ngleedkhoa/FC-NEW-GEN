@@ -55,21 +55,21 @@ export function Form({ data }: { data: Data }) {
           <div className="grid lg:grid-cols-5 gap-4">
             <div className="panel p-5 lg:col-span-3">
               <div className="eyebrow mb-4">Hiệu số từng trận (cũ → mới)</div>
-              <div className="scroll-x">
-                <svg viewBox={`0 0 ${Math.max(f.res.length * 44, 300)} 170`} style={{ minWidth: Math.max(f.res.length * 44, 300) }} className="w-full h-44" role="img" aria-label="Biểu đồ hiệu số các trận kèo">
-                  <line x1="0" x2="100%" y1="85" y2="85" stroke="#a78bfa" strokeOpacity=".3" />
-                  {f.res.map((x, i) => {
-                    const gd = x.gf - x.ga, h = (Math.abs(gd) / maxGd) * 62 + (gd === 0 ? 3 : 0);
+              <div className="scroll-x pb-1" role="img" aria-label="Biểu đồ hiệu số các trận kèo">
+                <div className="gd-chart">
+                  {f.res.map(x => {
+                    const d = x.gf - x.ga, h = Math.max(d === 0 ? 3 : 8, (Math.abs(d) / maxGd) * 36); // % chiều cao biểu đồ, chừa chỗ cho số hiệu số
                     return (
-                      <g key={x.m.id}>
-                        <title>{`${x.m.teamB.name} ${x.gf}-${x.ga} · ${fmtDate(x.m.date)}`}</title>
-                        <rect x={i * 44 + 8} y={gd >= 0 ? 85 - h : 85} width="28" height={h} rx="5" fill={C[x.r][2]} />
-                        <text x={i * 44 + 22} y={gd >= 0 ? 85 - h - 6 : 85 + h + 14} textAnchor="middle" fontSize="11" fill="#ece9ff" fontWeight="700">{x.gf}-{x.ga}</text>
-                        <text x={i * 44 + 22} y="165" textAnchor="middle" fontSize="9" fill="#b9b4e6">{fmtDate(x.m.date).slice(0, 5)}</text>
-                      </g>
+                      <div key={x.m.id} className="gd-col" title={`${x.m.teamB.name} ${x.gf}-${x.ga} · ${fmtDate(x.m.date)}`}>
+                        <div className="gd-plot">
+                          <span className={`gd-bar ${d >= 0 ? 'up' : 'down'}`} style={{ height: `${h}%`, background: C[x.r][2] }} />
+                          <span className="gd-val" style={d >= 0 ? { bottom: `calc(50% + ${h}% + 4px)` } : { top: `calc(50% + ${h}% + 4px)` }}>{d > 0 ? `+${d}` : d}</span>
+                        </div>
+                        <div className="gd-meta"><div className="text-sm font-bold">{x.gf}-{x.ga}</div><div className="text-[.7rem] text-mist">{fmtDate(x.m.date).slice(0, 5)}</div></div>
+                      </div>
                     );
                   })}
-                </svg>
+                </div>
               </div>
             </div>
             <div className="panel p-5 lg:col-span-2 space-y-4">

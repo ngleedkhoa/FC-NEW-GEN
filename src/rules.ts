@@ -74,15 +74,22 @@ export function entriesFor(p: Player, matches: Match[]): Entry[] {
   const out: Entry[] = [];
   for (const m of matches) {
     const r = playerMatch(p, m); if (!r) continue;
-    out.push({ matchId: m.id, date: m.date, createdAt: m.createdAt, total: r.total, grade: gradeFromTotal(r.total), g: r.g, a: r.a, manual: r.manual });
+    out.push({ matchId: m.id, date: m.date, createdAt: m.createdAt, total: r.total, grade: gradeFromTotal(capped(r.total)), g: r.g, a: r.a, manual: r.manual });
   }
   return out.sort((x, y) => x.date.localeCompare(y.date) || x.createdAt - y.createdAt);
 }
 
-/** Phong độ hiện tại = phong độ trung bình của tối đa 3 trận gần nhất */
-export function currentForm(entries: Entry[]): Grade | null {
+/** Match_Score dùng cho phong độ: kẹp trần 10 */
+const capped = (t: number) => Math.min(10, t);
+
+/**
+ * Phong độ hiện tại = trung bình Match_Score (mỗi trận kẹp trần 10) của tối đa 3 trận gần nhất đã ra sân.
+ * Mới có 1–2 trận thì lấy trung bình số trận hiện có; chưa đá trận nào thì mặc định B.
+ * Chỉ phục vụ hiển thị / đánh giá form ngắn hạn: KHÔNG dùng cho thăng, giáng hạng Overall (tierFor giữ nguyên).
+ */
+export function currentForm(entries: Entry[]): Grade {
   const last = entries.slice(-3);
-  return last.length ? gradeFromTotal(avg(last.map(e => e.total))) : null;
+  return last.length ? gradeFromTotal(avg(last.map(e => capped(e.total)))) : 'B';
 }
 
 /** Thăng/giáng hạng theo tích lũy tối đa 3 trận gần nhất kể từ lần đổi hạng trước */

@@ -70,3 +70,14 @@ Thư mục `public/assets` chứa hai phần lấy từ bộ taste-skill: hiệu
 
 ## Scroll Reveal
 Các khối (thẻ, bảng, tiêu đề mục, thanh tab...) hiện dần khi cuộn tới. Tự tắt nếu thiết bị bật giảm chuyển động.
+
+## Đội Hình: Team of the Week, Dream Team, Chia Team
+Mục Đội Hình có ba mục nhỏ. Chia Team (trước đây là mục riêng) nằm cùng Team of the Week và Dream Team.
+
+## Cửa hàng và GenPoint (GP)
+- GP kiếm từ các trận đã đá: thắng +100, hòa +50; phong độ trận S/A/B/C/D lần lượt +200/150/100/50/0. Daily Game: mỗi lượt tham gia +20, ghi bàn tổng +100.
+- Vật phẩm là skin thẻ cầu thủ (màu câu lạc bộ + hình cầu thủ mờ). Mua rồi bấm "Dùng thẻ này", thẻ trong mục Cầu thủ của bạn sẽ đổi skin (mọi người đều thấy).
+- Mặc định có 13 thẻ: Messi, Ronaldo, Neymar, Yamal, Van Dijk, Haaland, Raphinha, Bruno Fernandes, De Bruyne, Lewandowski, Benzema, Salah, Hazard. Hình mờ mặc định là bóng cầu thủ minh họa chung; admin có thể tải ảnh riêng cho từng thẻ.
+- **Admin** (tab Cửa hàng): thêm / xóa vật phẩm, đổi giá GP, đổi ảnh; thưởng hoặc trừ GP cho cầu thủ. Xóa vật phẩm thì người đã mua được hoàn lại GP.
+- **Daily Game**: mỗi ngày một lượt (tính theo giờ Việt Nam), vuốt để sút, thủ môn AI cản. Kết quả do máy chủ quyết định.
+- Số dư GP tính ở máy chủ từ lịch sử trận; nếu admin sửa hoặc xóa trận thì số GP kiếm từ trận cũng thay đổi theo.

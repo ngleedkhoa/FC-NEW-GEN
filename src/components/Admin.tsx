@@ -4,7 +4,8 @@ import { call, fmtDate, norm, POSITIONS, score, setAdminToken, sortMatches, toda
 import { infoMap, playerMatch, shownScore } from '../rules';
 import { Avatar, Crest, Empty, LogoPicker, Modal, Ovr, PageTitle, Seg, TypeTag } from './ui';
 
-const TABS = [{ id: 'matches', label: 'Trận đấu' }, { id: 'players', label: 'Cầu thủ' }, { id: 'logo', label: 'Logo CLB' }] as const;
+import { ShopAdmin } from './ShopAdmin';
+const TABS = [{ id: 'matches', label: 'Trận đấu' }, { id: 'players', label: 'Cầu thủ' }, { id: 'shop', label: 'Cửa hàng' }, { id: 'logo', label: 'Logo CLB' }] as const;
 type Tab = (typeof TABS)[number]['id'];
 type Reload = () => Promise<Data | null>;
 
@@ -58,6 +59,7 @@ export function Admin({ data, reload }: { data: Data; reload: Reload }) {
         <div key={tab} className={anim}>
           {tab === 'matches' && <MatchesAdmin data={data} reload={reload} />}
           {tab === 'players' && <PlayersAdmin data={data} reload={reload} />}
+          {tab === 'shop' && <ShopAdmin data={data} reload={reload} />}
           {tab === 'logo' && (
             <div className="panel p-5 sm:p-6 flex flex-wrap items-center gap-6">
               <div className="w-28 h-28 [&>*]:w-full! [&>*]:h-full!"><Crest own logoVer={data.logoVer} size={112} /></div>
@@ -96,7 +98,7 @@ function PlayersAdmin({ data, reload }: { data: Data; reload: Reload }) {
           {data.players.map(p => (
             <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
               <Avatar p={p} size={40} />
-              <div className="flex-1 min-w-[8rem]"><div className="font-semibold break-words">{p.name}</div><div className="text-xs text-mist break-all">@{p.username}{p.positions?.length ? ` · ${p.positions.join(' ')}` : ''}</div></div>
+              <div className="flex-1 min-w-[8rem]"><div className="font-semibold break-words">{p.name}</div><div className="text-xs text-mist break-all">@{p.username}{p.positions?.length ? ` · ${p.positions.join(' ')}` : ''} · {(p.gp ?? 0).toLocaleString('vi-VN')} GP</div></div>
               <TierControl p={p} data={data} onSet={t => run(() => call(`admin/players/${p.id}`, 'PUT', { startTier: t }, true), `Đã đặt Overall khởi điểm của ${p.name} là ${t}X`)}
                 onManual={t => run(() => call(`admin/players/${p.id}`, 'PUT', { manualTier: t }, true), t ? `Đã đặt mốc Overall của ${p.name} là ${t}X, các trận sau vẫn tự thăng giáng` : `Đã bỏ mốc Overall của ${p.name}`)} />
               <div className="flex gap-2 ml-auto">

@@ -31,6 +31,7 @@ export function Players({ data }: { data: Data }) {
     () => playerRows(data.players, ms).sort((a, b) => b[sort] - a[sort] || b.ga - a.ga || b.goals - a.goals || a.p.name.localeCompare(b.p.name, 'vi')),
     [data.players, ms, sort],
   );
+  const skinOf = (id?: string | null) => (id ? data.items?.find(i => i.id === id) : null);
   // Overall và phong độ luôn tính theo toàn bộ các trận, không phụ thuộc bộ lọc
   const infos = useMemo(() => infoMap(data.players, data.matches), [data.players, data.matches]);
 
@@ -95,7 +96,7 @@ export function Players({ data }: { data: Data }) {
           {view === 'cards' && (
             <ul className="grid grid-cols-2 lg:grid-cols-3 gap-3">
               {[...rows].sort((a, b) => infos.get(b.p.id)!.tier - infos.get(a.p.id)!.tier || GRADE_RANK[infos.get(b.p.id)!.form || 'D'] - GRADE_RANK[infos.get(a.p.id)!.form || 'D'] || b.ga - a.ga).map(r => (
-                <li key={r.p.id} className="flex"><FutCard row={r} info={infos.get(r.p.id)!} onOpen={() => setOpen(r.p.id)} /></li>
+                <li key={r.p.id} className="flex"><FutCard row={r} info={infos.get(r.p.id)!} skin={skinOf(r.p.equipped)} onOpen={() => setOpen(r.p.id)} /></li>
               ))}
             </ul>
           )}
@@ -176,7 +177,7 @@ export function Players({ data }: { data: Data }) {
 
       {(() => {
         const r = open ? (rows.find(x => x.p.id === open)) : undefined;
-        return r ? <PlayerCard key={r.p.id} row={r} info={infos.get(r.p.id)!} infos={infos} matches={ms} players={data.players} onClose={() => setOpen(null)} /> : null;
+        return r ? <PlayerCard key={r.p.id} row={r} info={infos.get(r.p.id)!} infos={infos} skin={skinOf(r.p.equipped)} matches={ms} players={data.players} onClose={() => setOpen(null)} /> : null;
       })()}
     </section>
   );
