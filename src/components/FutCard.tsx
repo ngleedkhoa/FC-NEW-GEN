@@ -1,45 +1,31 @@
 import type { Row } from '../lib';
 import type { Info } from '../rules';
-import { Avatar, Crest, FormBadge, Ovr } from './ui';
+import { Avatar, FormBadge, Ovr } from './ui';
 
-/** Nền thẻ chỉ dùng CSS nhẹ: gradient tím đêm, sọc chéo, đường sân SVG, đèn rọi sau avatar và logo CLB nghiêng. Không có phần tử bay ra ngoài thẻ. */
-export function CardBg({ logoVer }: { logoVer: number }) {
-  return (
-    <span className="fut-bg" aria-hidden>
-      <span className="fut-logo"><Crest own logoVer={logoVer} size={240} /></span>
-      <svg className="fut-lines" viewBox="0 0 100 70" preserveAspectRatio="none">
-        <polyline points="-4,70 26,34 56,70" /><polyline points="14,70 44,34 74,70" /><polyline points="32,70 62,34 92,70" />
-        <circle cx="50" cy="70" r="22" /><line x1="0" y1="52" x2="100" y2="52" />
-      </svg>
-    </span>
-  );
-}
-
-/** Thẻ cầu thủ kiểu FUT: Overall lớn + huy hiệu phong độ + avatar có khung theo hạng; tên và vị trí; thanh PL / G / A */
-export function FutCard({ row, info, logoVer, onOpen }: { row: Row; info: Info; logoVer: number; onOpen: () => void }) {
+/** Thẻ cầu thủ kiểu FUT: Overall lớn, phong độ hiện tại, avatar có khung theo hạng, 3 vị trí ưu tiên, PL / G / A */
+export function FutCard({ row, info, onOpen }: { row: Row; info: Info; onOpen: () => void }) {
   const { p } = row;
   return (
     <button type="button" onClick={onOpen} aria-label={`Xem hồ sơ ${p.name}`} className={`fut t${info.tier}`}>
-      <CardBg logoVer={logoVer} />
-      <div className="fut-top">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <Ovr tier={info.tier} className="text-[3.3rem] sm:text-6xl" />
-          <div className="fut-form"><FormBadge grade={info.form} /><span className="hidden sm:inline text-[.68rem] text-mist">Phong độ</span></div>
+          <Ovr tier={info.tier} className="text-5xl" />
+          <div className="mt-2 flex items-center gap-1.5"><FormBadge grade={info.form} /><span className="hidden sm:inline text-[.68rem] text-mist">Phong độ</span></div>
         </div>
-        <div className="fut-photo"><Avatar p={p} size={66} tier={info.tier} animate={info.tier >= 8} /></div>
+        <Avatar p={p} size={70} tier={info.tier} animate={info.tier >= 8} />
       </div>
       <div className="min-w-0">
-        <div className="fut-name">{p.name}</div>
-        <div className="fut-pills">
-          {(p.positions || []).slice(0, 3).map(x => <span key={x} className="fut-pill">{x}</span>)}
+        <div className="fut-name font-bold text-base">{p.name}</div>
+        <div className="flex flex-wrap content-start gap-1 mt-1.5 min-h-[3.1rem]">
+          {(p.positions || []).slice(0, 3).map(x => <span key={x} className="tag bg-violet-500/20 text-violet-100 border-violet-400/45 !text-[.68rem]"><span>{x}</span></span>)}
           {!p.positions?.length && <span className="text-xs text-mist">Chưa chọn vị trí</span>}
         </div>
       </div>
-      <dl className="fut-stats">
+      <div className="grid grid-cols-3 gap-1.5">
         {([['PL', row.played], ['G', row.goals], ['A', row.assists]] as const).map(([l, v]) => (
-          <div key={l}><dd className="score text-2xl">{v}</dd><dt className="lbl">{l}</dt></div>
+          <div key={l} className="fut-stat"><div className="score text-2xl">{v}</div><div className="text-[.68rem] font-semibold text-mist">{l}</div></div>
         ))}
-      </dl>
+      </div>
     </button>
   );
 }

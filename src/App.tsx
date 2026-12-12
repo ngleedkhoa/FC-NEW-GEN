@@ -88,7 +88,8 @@ export default function App() {
         </div>
       </main>
 
-      <nav className={`dock sm:hidden ${hidden ? 'nav-hidden' : ''} ${page === 'admin' ? '!hidden' : ''}`} aria-label="Điều hướng">
+      <nav className={`dock sm:hidden ${hidden ? 'nav-hidden' : ''} ${page === 'admin' ? '!hidden' : ''}`} style={{ ['--n' as any]: NAV.length, ['--i' as any]: Math.max(0, idx) }} aria-label="Điều hướng">
+        <span className={`dock-lens ${idx < 0 ? 'off' : ''}`} aria-hidden />
         {NAV.map(n => (
           <a key={n.id} href={`#/${n.id}`} aria-current={page === n.id ? 'page' : undefined} className={`dock-item ${page === n.id ? 'on' : ''}`}>
             <n.icon size={19} />{n.short}

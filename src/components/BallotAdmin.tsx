@@ -27,7 +27,7 @@ export function BallotAdmin({ data, reload }: { data: Data; reload: () => Promis
           <div><label className="label" htmlFor="bs">Bắt đầu (bỏ trống = mở ngay)</label><input id="bs" className="field" type="datetime-local" value={start} onChange={e => setStart(e.target.value)} /></div>
           <div><label className="label" htmlFor="be">Kết thúc (bỏ trống = không giới hạn)</label><input id="be" className="field" type="datetime-local" value={end} onChange={e => setEnd(e.target.value)} /></div>
         </div>
-        <p className="text-xs text-mist">Ứng viên là cầu thủ đã ra sân ít nhất một trận trong tháng. Kết quả hiện khi mọi người đã bình chọn xong, hết giờ hoặc bạn bấm Khóa. Phiếu bầu luôn được giữ kín với cả admin.</p>
+        <p className="text-xs text-mist">Ứng viên là cầu thủ đã ra sân ít nhất một trận trong tháng. Mỗi phiếu gồm 7 cầu thủ (điểm 15-12-10-8-6-4-2). Kết quả hiện khi mọi người đã bình chọn xong, hết giờ hoặc bạn bấm Khóa. Phiếu bầu luôn được giữ kín với cả admin.</p>
         <button className="btn btn-primary" disabled={!month} onClick={save}>Lưu đợt bình chọn</button>
       </div>
 

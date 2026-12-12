@@ -1,24 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fmtDate, score, TYPE_LABEL, type Data, type Match } from '../lib';
 import { Crest } from './ui';
-
-const PALETTE = { bg: '#05050d', surface: '#0d0a2e', ink: '#f1efff', muted: '#b4afe6', accent: '#7c4dff', accentInk: '#ffffff' };
-
-/** Quả cầu sáng (hiệu ứng của skill) làm nền khung hình; lỗi thì vẫn còn nền CSS. */
-function useOrb(ref: React.RefObject<HTMLDivElement | null>) {
-  useEffect(() => {
-    let dead = false, inst: any;
-    (async () => {
-      try {
-        const url = '/assets/effects/fx.js';
-        const m: any = await import(/* @vite-ignore */ url);
-        inst = await m.default.mount(ref.current, 'orb-sphere', { palette: PALETTE, seed: 21 });
-        if (dead) inst?.destroy?.();
-      } catch { /* giữ nền CSS */ }
-    })();
-    return () => { dead = true; inst?.destroy?.(); };
-  }, [ref]);
-}
 
 /** Bộ đếm số (khoảnh khắc "counter-rolls" của skill): các chữ số lăn một lần rồi dừng đúng số thật. */
 function useRoll(host: React.RefObject<HTMLDivElement | null>) {
@@ -36,32 +18,77 @@ function useRoll(host: React.RefObject<HTMLDivElement | null>) {
   }, [host]);
 }
 
+/** Số chạy từ 0 lên giá trị thật sau `delay` ms (chạy khi kết quả bắt đầu hiện) */
+function useRise(target: number, delay: number, dur = 600) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(target); return; }
+    let raf = 0;
+    const t0 = performance.now() + delay;
+    const tick = (t: number) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / dur));
+      setV(Math.round(target * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, delay, dur]);
+  return v;
+}
+
+/** Mặt sân: các vạch kẻ vẽ lần lượt (CSS, không dùng thư viện) */
+function Pitch() {
+  const d = (t: number) => ({ ['--d' as any]: `${t}s` });
+  return (
+    <>
+      <div className="hp-bg" aria-hidden />
+      <svg className="hp" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden>
+        <g className="hp-lines">
+          <rect pathLength="1" style={d(0.2)} x="8" y="8" width="284" height="184" rx="4" />
+          <line pathLength="1" style={d(0.6)} x1="150" y1="8" x2="150" y2="192" />
+          <circle pathLength="1" style={d(0.85)} cx="150" cy="100" r="26" />
+          <rect pathLength="1" style={d(1.15)} x="8" y="58" width="46" height="84" />
+          <rect pathLength="1" style={d(1.25)} x="246" y="58" width="46" height="84" />
+          <rect pathLength="1" style={d(1.45)} x="8" y="78" width="18" height="44" />
+          <rect pathLength="1" style={d(1.55)} x="274" y="78" width="18" height="44" />
+          <circle className="hp-spot" style={d(1.7)} cx="150" cy="100" r="2" />
+          <circle className="hp-spot" style={d(1.75)} cx="38" cy="100" r="1.8" />
+          <circle className="hp-spot" style={d(1.8)} cx="262" cy="100" r="1.8" />
+        </g>
+      </svg>
+    </>
+  );
+}
+
 function Latest({ m, data }: { m?: Match; data: Data }) {
+  const s = m ? score(m) : { a: 0, b: 0 };
+  const ra = useRise(s.a, 2400), rb = useRise(s.b, 2500);
   if (!m) {
     return (
       <div className="vis-card block3d p-5 text-center">
-        <div className="mx-auto w-16 h-16"><Crest own logoVer={data.logoVer} size={64} /></div>
-        <p className="font-bold text-xl mt-3">Chưa có trận nào</p>
-        <p className="text-sm text-mist mt-1">Kết quả hiện ở đây ngay sau trận đầu tiên.</p>
+        <div className="mx-auto w-16 h-16 vi" style={{ ['--vd' as any]: '2.1s' }}><Crest own logoVer={data.logoVer} size={64} /></div>
+        <p className="font-bold text-xl mt-3 vi" style={{ ['--vd' as any]: '2.3s' }}>Chưa có trận nào</p>
+        <p className="text-sm text-mist mt-1 vi" style={{ ['--vd' as any]: '2.5s' }}>Kết quả hiện ở đây ngay sau trận đầu tiên.</p>
       </div>
     );
   }
-  const s = score(m), own = (side: 'A' | 'B') => side === 'A' || m.type === 'noibo';
+  const own = (side: 'A' | 'B') => side === 'A' || m.type === 'noibo';
+  const vd = (t: number) => ({ ['--vd' as any]: `${t}s` });
   return (
     <div className="vis-card block3d p-4">
-      <div className="flex items-center justify-between text-[.7rem] font-bold tracking-wider mb-3">
+      <div className="flex items-center justify-between text-[.7rem] font-bold tracking-wider mb-3 vi" style={vd(2.1)}>
         <span className="text-violet-200">{TYPE_LABEL[m.type]} · trận gần nhất</span><span className="text-mist">{fmtDate(m.date)}</span>
       </div>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         {(['A', 'B'] as const).map((side, i) => {
           const t = side === 'A' ? m.teamA : m.teamB;
           const badge = (
-            <div key={side} className="flex flex-col items-center gap-1.5 min-w-0 text-center">
+            <div key={side} className="flex flex-col items-center gap-1.5 min-w-0 text-center vi" style={vd(i === 0 ? 2.2 : 2.4)}>
               <div className="w-11 h-11 [&>*]:w-full! [&>*]:h-full!"><Crest own={own(side)} logoVer={data.logoVer} size={44} /></div>
               <span className="font-bold text-sm leading-snug break-words max-w-full">{t.name}</span>
             </div>
           );
-          return i === 0 ? [badge, <div key="s" className="scoreboard flex items-center gap-2"><span className="score text-4xl">{s.a}</span><span className="text-violet-300/60 font-bold">:</span><span className="score text-4xl">{s.b}</span></div>] : badge;
+          return i === 0 ? [badge, <div key="s" className="scoreboard flex items-center gap-2 vi" style={vd(2.3)} aria-label={`Tỉ số ${s.a} ${s.b}`}><span className="score text-4xl tabular-nums">{ra}</span><span className="text-violet-300/60 font-bold">:</span><span className="score text-4xl tabular-nums">{rb}</span></div>] : badge;
         })}
       </div>
     </div>
@@ -69,9 +96,7 @@ function Latest({ m, data }: { m?: Match; data: Data }) {
 }
 
 export function Hero({ data, last }: { data: Data; last?: Match }) {
-  const frame = useRef<HTMLDivElement>(null);
   const stats = useRef<HTMLDivElement>(null);
-  useOrb(frame);
   const figures: [string, number][] = [['Trận', data.matches.length], ['Bàn thắng', data.matches.reduce((n, m) => n + m.goals.length, 0)], ['Cầu thủ', data.players.length]];
   const key = figures.map(f => f[1]).join('-');
   return (
@@ -90,8 +115,8 @@ export function Hero({ data, last }: { data: Data; last?: Match }) {
           <RollRow key={key} figures={figures} host={stats} />
         </div>
       </div>
-      <div ref={frame} className="visual" data-visual>
-        <svg className="pitch" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#c4b5fd" strokeWidth="1.5" aria-hidden><rect x="20" y="20" width="360" height="260" rx="6" /><line x1="200" y1="20" x2="200" y2="280" /><circle cx="200" cy="150" r="42" /><rect x="20" y="95" width="56" height="110" /><rect x="324" y="95" width="56" height="110" /></svg>
+      <div className="visual">
+        <Pitch />
         <Latest m={last} data={data} />
       </div>
     </section>

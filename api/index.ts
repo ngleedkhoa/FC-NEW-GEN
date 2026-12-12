@@ -24,7 +24,7 @@ type Match = {
   positions?: Record<string, string[]>;
 };
 type Comment = { id: string; matchId: string; playerId: string; text: string; at: number };
-/** Quả Bóng Vàng: bình chọn kín cầu thủ hay nhất tháng. votes[mã người bình chọn] = danh sách tối đa 3 cầu thủ theo thứ tự hạng 1, 2, 3 */
+/** Quả Bóng Vàng: bình chọn kín cầu thủ hay nhất tháng. votes[mã người bình chọn] = danh sách tối đa 7 cầu thủ theo thứ tự hạng 1 đến 7 */
 type Ballot = { month: string; startAt?: number | null; endAt?: number | null; locked: boolean; votes: Record<string, string[]> };
 type DB = { players: Player[]; matches: Match[]; comments: Comment[]; logoVer: number; ballots?: Record<string, Ballot> };
 
@@ -129,7 +129,8 @@ function cleanMatch(input: any, db: DB, id: string, createdAt: number): Match {
 }
 
 /* ---------- Quả Bóng Vàng ---------- */
-const BALLOT_POINTS = [5, 3, 1];
+const BALLOT_POINTS = [15, 12, 10, 8, 6, 4, 2];
+const BALLOT_PICKS = BALLOT_POINTS.length;
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** Ứng viên: cầu thủ đã ra sân ít nhất một trận trong tháng */
 function ballotCandidates(db: DB, month: string): string[] {
@@ -247,7 +248,7 @@ async function route(req: Request): Promise<Response> {
     const picks: string[] = Array.isArray(body.picks) ? body.picks.map(String) : [];
     if (!options.length) throw bad('Không có ứng viên để bạn bình chọn');
     if (new Set(picks).size !== picks.length || picks.some(x => !options.includes(x))) throw bad('Lựa chọn không hợp lệ (không chọn trùng, không tự bình chọn cho mình)');
-    if (picks.length !== Math.min(3, options.length)) throw bad(`Hãy chọn đủ ${Math.min(3, options.length)} cầu thủ theo thứ tự hạng 1, 2, 3`);
+    if (picks.length !== Math.min(BALLOT_PICKS, options.length)) throw bad(`Hãy chọn đủ ${Math.min(BALLOT_PICKS, options.length)} cầu thủ theo thứ tự hạng 1 đến ${Math.min(BALLOT_PICKS, options.length)}`);
     bl.votes[me.id] = picks;
     await saveDB(db);
     return json({ ok: true });

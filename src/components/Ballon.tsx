@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react';
 import { Check, Clock, Lock, Trophy } from 'lucide-react';
 import { call, fmtMonth, type BallotView, type Data } from '../lib';
 import { infoMap } from '../rules';
-import { Avatar, Empty } from './ui';
+import { Avatar, Empty, Seg } from './ui';
+
+/** Điểm theo thứ hạng trong mỗi phiếu: hạng 1 đến hạng 7 */
+export const BALLOT_POINTS = [15, 12, 10, 8, 6, 4, 2];
 
 const fmtTime = (ms: number) => new Date(ms).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 export const windowText = (b: Pick<BallotView, 'startAt' | 'endAt'>) =>
@@ -16,6 +19,7 @@ export const STATUS: Record<BallotView['status'], [string, string]> = {
 /** Quả Bóng Vàng: bình chọn kín cầu thủ hay nhất tháng; kết quả chỉ hiện sau khi mọi người bình chọn xong, hết giờ hoặc admin khóa */
 export function Ballon({ data, reload }: { data: Data; reload: () => void }) {
   const list = data.ballots;
+  const [tab, setTab] = useState<'vote' | 'rules'>('vote');
   const [month, setMonth] = useState(() => (list.find(b => b.status === 'open') || list[0])?.month || '');
   const b = list.find(x => x.month === month) || list[0];
   const infos = useMemo(() => infoMap(data.players, data.matches), [data.players, data.matches]);
@@ -32,7 +36,9 @@ export function Ballon({ data, reload }: { data: Data; reload: () => void }) {
         </div>
       </div>
 
-      {!b ? <Empty>Chưa có đợt bình chọn nào. Admin sẽ mở bình chọn vào cuối tháng.</Empty> : (
+      <div className="mb-5"><Seg full value={tab} onChange={setTab} options={[{ id: 'vote', label: 'Bầu chọn' }, { id: 'rules', label: 'Luật bầu chọn' }]} /></div>
+
+      {tab === 'rules' ? <Rules /> : !b ? <Empty>Chưa có đợt bình chọn nào. Admin sẽ mở bình chọn vào cuối tháng.</Empty> : (
         <div className="space-y-5">
           {list.length > 1 && (
             <div className="scroll-x snap-x -mx-1 px-1 pb-1" role="tablist" aria-label="Chọn tháng">
@@ -46,7 +52,7 @@ export function Ballon({ data, reload }: { data: Data; reload: () => void }) {
           )}
           <Status b={b} />
           {b.status === 'closed' ? <Results b={b} data={data} infos={infos} /> : <Hidden b={b} />}
-          {b.status === 'open' && <Vote key={b.month} b={b} data={data} infos={infos} reload={reload} />}
+          {b.status === 'open' && <Vote key={b.month} b={b} data={data} infos={infos} reload={reload} onRules={() => setTab('rules')} />}
         </div>
       )}
     </section>
@@ -80,7 +86,7 @@ function Hidden({ b }: { b: BallotView }) {
   );
 }
 
-function Vote({ b, data, infos, reload }: { b: BallotView; data: Data; infos: ReturnType<typeof infoMap>; reload: () => void }) {
+function Vote({ b, data, infos, reload, onRules }: { b: BallotView; data: Data; infos: ReturnType<typeof infoMap>; reload: () => void; onRules: () => void }) {
   const me = data.me;
   const [picks, setPicks] = useState<string[]>(b.myVote || []);
   const [busy, setBusy] = useState(false);
@@ -88,7 +94,7 @@ function Vote({ b, data, infos, reload }: { b: BallotView; data: Data; infos: Re
   if (!me) return <div className="panel p-5 text-sm text-mist">Đăng nhập ở mục <a href="#/profile" className="text-violet-300 font-semibold underline underline-offset-2">Cá Nhân</a> để bình chọn.</div>;
   if (!b.canVote) return <div className="panel p-5 text-sm text-mist">Tháng này chưa có ứng viên nào để bạn bình chọn.</div>;
   const options = b.candidates.filter(id => id !== me.id);
-  const need = Math.min(3, options.length);
+  const need = Math.min(BALLOT_POINTS.length, options.length);
   const toggle = (id: string) => { setMsg(null); setPicks(p => (p.includes(id) ? p.filter(x => x !== id) : p.length < need ? [...p, id] : p)); };
   const send = async () => {
     setBusy(true); setMsg(null);
@@ -100,7 +106,7 @@ function Vote({ b, data, infos, reload }: { b: BallotView; data: Data; infos: Re
     <div className="panel p-4 sm:p-5 space-y-4">
       <div>
         <h2 className="font-extrabold text-xl">{b.myVote ? 'Bình chọn của bạn' : 'Bình chọn cầu thủ hay nhất'}</h2>
-        <p className="text-sm text-mist mt-1">Chạm lần lượt {need} cầu thủ theo thứ tự hạng 1, 2{need > 2 ? ', 3' : ''}. Hạng 1 được 5 điểm, hạng 2 được 3 điểm, hạng 3 được 1 điểm. Bạn không thể chọn chính mình. Phiếu bầu được giữ kín, kể cả với admin.</p>
+        <p className="text-sm text-mist mt-1">Chạm lần lượt {need} cầu thủ theo thứ tự từ hạng 1 trở xuống ({picks.length}/{need} đã chọn). Chạm lại để bỏ chọn. Phiếu bầu được giữ kín. <button type="button" onClick={onRules} className="text-violet-300 font-semibold underline underline-offset-2 cursor-pointer">Xem luật bầu chọn</button></p>
       </div>
       <ul className="grid sm:grid-cols-2 gap-2">
         {options.map(id => {
@@ -160,6 +166,40 @@ function Results({ b, data, infos }: { b: BallotView; data: Data; infos: ReturnT
             );
           })}
         </ol>
+      </div>
+    </div>
+  );
+}
+
+function Rules() {
+  const rows = [
+    ['Đợt bình chọn', 'Mỗi tháng admin mở một đợt bình chọn Quả Bóng Vàng. Ứng viên là các cầu thủ đã ra sân ít nhất một trận trong tháng đó.'],
+    ['Ai được bầu', 'Mọi cầu thủ có tài khoản đều được bình chọn. Bạn không thể bầu cho chính mình.'],
+    ['Cách bầu', 'Mỗi người chọn 7 cầu thủ theo thứ tự từ hạng 1 đến hạng 7 (nếu tháng đó có ít hơn 7 ứng viên khác thì chọn tất cả họ). Có thể đổi phiếu cho tới khi đợt bình chọn đóng.'],
+    ['Bầu kín', 'Không ai xem được bạn đã chọn ai, kể cả admin. Chỉ thấy số người đã bình chọn.'],
+    ['Công bố kết quả', 'Kết quả và bảng xếp hạng đầy đủ chỉ hiện khi mọi người đã bình chọn xong, hết giờ bình chọn hoặc admin khóa bình chọn, tùy điều kiện nào đến trước.'],
+    ['Đồng điểm', 'Ai có nhiều lượt xếp hạng nhất hơn đứng trên; nếu vẫn bằng thì xét số lượt được chọn, cuối cùng theo tên.'],
+  ];
+  return (
+    <div className="space-y-5">
+      <div className="panel p-4 sm:p-5">
+        <h2 className="font-extrabold text-xl mb-3">Điểm theo thứ hạng trong phiếu</h2>
+        <ol className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+          {BALLOT_POINTS.map((pt, i) => (
+            <li key={i} className="flex flex-col items-center gap-1.5 rounded-xl border border-line bg-black/20 py-2.5">
+              <span className={`bb-rank ${i < 3 ? `r${i + 1}` : ''}`}>{i + 1}</span>
+              <span className="score text-2xl">{pt}</span><span className="text-[.65rem] text-mist -mt-1">điểm</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="panel p-4 sm:p-5">
+        <h2 className="font-extrabold text-xl mb-3">Luật bầu chọn</h2>
+        <dl className="divide-y divide-line/50">
+          {rows.map(([t, d]) => (
+            <div key={t} className="py-3 grid sm:grid-cols-[10rem_1fr] gap-1 sm:gap-4"><dt className="font-bold text-amber-100">{t}</dt><dd className="text-sm text-mist">{d}</dd></div>
+          ))}
+        </dl>
       </div>
     </div>
   );
