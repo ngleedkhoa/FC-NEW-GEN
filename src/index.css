@@ -97,14 +97,14 @@ body { font-family: var(--font-sans); font-synthesis: none; text-rendering: opti
 @keyframes settle { from { transform: scale(.98); } }
 /* mặt sân tím giống mục Đội hình, hiện ra trước */
 .hp-bg { position: absolute; inset: 0; z-index: -2; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .04) 0 12.5%, rgba(0, 0, 0, .1) 12.5% 25%), radial-gradient(90% 80% at 50% 40%, #2c1f8c, #120c40 78%); animation: fade .8s ease backwards; }
-/* các vạch kẻ sân vẽ lần lượt (0.2s → 1.7s), sau đó kết quả hiện dần (1.9s → 3s) */
+/* các vạch kẻ sân vẽ lần lượt (0.2s → 1.7s), kết quả hiện dần (1.2s → 2.4s) */
 .hp { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
 .hp-lines > * { fill: none; stroke: rgba(196, 181, 253, .6); stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1s var(--ease) var(--d, 0s) forwards; }
 .hp-lines > .hp-spot { fill: rgba(196, 181, 253, .8); stroke: none; stroke-dasharray: none; stroke-dashoffset: 0; opacity: 0; animation: fade .35s ease var(--d, 1.6s) forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
-.visual > .vis-card { position: relative; width: min(100%, 21rem); animation: visIn .75s var(--ease-enter) 1.9s backwards, bob 3.2s ease-in-out 2.8s infinite; }
+.visual > .vis-card { position: relative; width: min(100%, 21rem); animation: visIn .75s var(--ease-enter) 1.2s backwards, bob 3.2s ease-in-out 2.1s infinite; }
 @keyframes visIn { from { opacity: 0; transform: translate3d(0, 16px, 0) scale(.95); } }
-.vi { animation: fadeup .5s var(--ease-enter) var(--vd, 2s) backwards; }
+.vi { animation: fadeup .5s var(--ease-enter) var(--vd, 1.3s) backwards; }
 @keyframes bob { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -6px, 0); } }
 @media (prefers-reduced-motion: reduce) { .hp-lines > *, .vi, .visual > .vis-card, .hp-bg { animation-delay: 0s !important; } }
 .t-stat { font-family: var(--font-display); font-weight: 800; line-height: 1; font-size: 2.2rem; text-shadow: 0 2px 14px rgba(91, 61, 245, .55); }
@@ -127,10 +127,10 @@ body { font-family: var(--font-sans); font-synthesis: none; text-rendering: opti
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, .85), inset 0 -8px 14px rgba(120, 90, 255, .28), 0 8px 16px -6px rgba(50, 25, 150, .55);
   transition: transform .6s cubic-bezier(.3, 1.35, .45, 1), opacity .25s, background .3s; }
 .dock-lens.off { opacity: 0; }
-.dock-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .5rem 0 .45rem; border-radius: 1.5rem; font-size: .625rem; line-height: 1.2; text-align: center; font-weight: 600; color: rgba(255, 255, 255, .68); touch-action: manipulation; transition: color .3s, transform .35s cubic-bezier(.2, .8, .2, 1); }
-.dock-item svg { transition: transform .45s cubic-bezier(.3, 1.5, .5, 1); }
-.dock-item.on { color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .35); }
-.dock-item.on svg { transform: translateY(-1px) scale(1.12); }
+.dock-item { position: relative; display: flex; align-items: center; justify-content: center; height: 3rem; border-radius: 1.5rem; color: rgba(255, 255, 255, .68); touch-action: manipulation; transition: color .3s, transform .35s cubic-bezier(.2, .8, .2, 1); }
+.dock-item svg, .dock-item img, .dock-item span { transition: transform .45s cubic-bezier(.3, 1.5, .5, 1); }
+.dock-item.on { color: #fff; }
+.dock-item.on svg, .dock-item.on img, .dock-item.on span { transform: translateY(-1px) scale(1.12); }
 .dock-item:active { transform: scale(.94); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .dock { background: rgba(20, 14, 60, .92); } }
 

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Check, Clock, Lock, Trophy } from 'lucide-react';
+import { Check, Clock, Lock } from 'lucide-react';
 import { call, fmtMonth, type BallotView, type Data } from '../lib';
 import { infoMap } from '../rules';
-import { Avatar, Empty, Seg } from './ui';
+import { Avatar, Empty, Seg, GoldenBall } from './ui';
 
 /** Điểm theo thứ hạng trong mỗi phiếu: hạng 1 đến hạng 7 */
 export const BALLOT_POINTS = [15, 12, 10, 8, 6, 4, 2];
@@ -28,7 +28,7 @@ export function Ballon({ data, reload }: { data: Data; reload: () => void }) {
     <section>
       <div className="bb-hero mb-5">
         <div className="relative flex items-center gap-4">
-          <span className="w-14 h-14 shrink-0 grid place-items-center rounded-full bg-gradient-to-b from-[#ffe58a] to-[#c98a07] text-[#2a1b00] shadow-[0_10px_20px_-8px_rgba(244,184,31,.7)]"><Trophy size={28} aria-hidden /></span>
+          <span className="w-14 h-14 shrink-0 grid place-items-center rounded-full bg-gradient-to-b from-[#ffe58a] to-[#c98a07] text-[#2a1b00] shadow-[0_10px_20px_-8px_rgba(244,184,31,.7)]"><GoldenBall size={28} aria-hidden /></span>
           <div className="min-w-0">
             <h1 className="font-extrabold text-3xl sm:text-4xl leading-tight bb-gold">Quả Bóng Vàng</h1>
             <p className="text-sm text-mist mt-1">Bình chọn kín cầu thủ hay nhất tháng của FC New Gen.</p>
@@ -138,7 +138,7 @@ function Results({ b, data, infos }: { b: BallotView; data: Data; infos: ReturnT
     <div className="space-y-5">
       <div className="bb-hero text-center">
         <div className="relative flex flex-col items-center gap-3">
-          <Trophy size={26} className="text-amber-200" aria-hidden />
+          <GoldenBall size={26} className="text-amber-200" aria-hidden />
           <div className="text-sm font-semibold text-amber-100">Quả Bóng Vàng tháng {fmtMonth(b.month)}</div>
           {winner ? (<>
             <Avatar p={winner} size={96} tier={infos.get(winner.id)?.tier} animate />

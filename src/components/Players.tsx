@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Crown } from 'lucide-react';
-import { inRange, playerRows, type Data, type Row } from '../lib';
+import { givenName, inRange, playerRows, type Data, type Row } from '../lib';
 import { infoMap, GRADE_RANK } from '../rules';
 import { collect } from '../lineup';
 import { Avatar, DateFilter, Empty, FormBadge, Ovr, PageTitle, Seg } from './ui';
@@ -52,15 +52,7 @@ export function Players({ data }: { data: Data }) {
   const nameCell = (p: Row['p']) => (
     <button type="button" onClick={e => { e.stopPropagation(); setOpen(p.id); }} aria-label={`Xem hồ sơ ${p.name}`} className="flex items-center gap-3 min-w-0 min-h-11 text-left cursor-pointer w-full">
       <Avatar p={p} size={36} tier={infos.get(p.id)?.tier} />
-      <span className="min-w-0">
-        <span className="block font-semibold break-words">{p.name}</span>
-        {(p.number != null || !!p.positions?.length) && (
-          <span className="flex flex-wrap items-center gap-1 mt-1">
-            {p.number != null && <span className="tag bg-blue-500/20 text-blue-100 border-blue-400/40 !text-[.68rem]"><span>Số {p.number}</span></span>}
-            {(p.positions || []).map(x => <span key={x} className="tag bg-violet-500/20 text-violet-100 border-violet-400/45 !text-[.68rem]"><span>{x}</span></span>)}
-          </span>
-        )}
-      </span>
+      <span className="font-semibold whitespace-nowrap">{givenName(p.name)}</span>
     </button>
   );
   const formCell = (id: string) => <FormBadge grade={infos.get(id)!.form} />;
@@ -101,13 +93,13 @@ export function Players({ data }: { data: Data }) {
           )}
           {view === 'table' && <div className="panel overflow-hidden">
             <div className="scroll-x">
-              <table className="w-full text-sm min-w-[740px]">
+              <table className="w-full text-sm min-w-[600px]">
                 <caption className="sr-only">Bảng thống kê cầu thủ. Bấm vào một cầu thủ để xem hồ sơ.</caption>
                 <thead>
                   <tr className="text-xs text-mist font-semibold border-b border-line bg-black/20">
                     <th scope="col" className="text-left pl-4 pr-2 py-3 w-14">Hạng</th>
                     <th scope="col" className="text-left py-3 sticky-col">Cầu thủ</th>
-                    <th scope="col" className="px-3 py-3 text-center">Overall</th>
+                    <th scope="col" className="px-3 py-3 text-center whitespace-nowrap">Overall</th>
                     <th scope="col" className="px-3 py-3 text-center">Phong độ</th>
                     {cols.map(c => (
                       <th key={c.k} scope="col" className="px-3 py-1 text-center">

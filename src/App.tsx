@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { CalendarDays, Shirt, TrendingUp, Trophy, UserRound, Users } from 'lucide-react';
+import { CalendarDays, Shirt, TrendingUp, UserRound, Users } from 'lucide-react';
 import { useData, useDragScroll, useHash, useHideOnScroll, useScrollReveal, useSwipe } from './lib';
-import { Avatar, Crest } from './components/ui';
+import { Avatar, Crest, GoldenBall } from './components/ui';
 import { Matches } from './components/Matches';
 import { Players } from './components/Players';
 import { Form } from './components/Form';
@@ -15,7 +15,7 @@ const NAV = [
   { id: 'players', label: 'Cầu Thủ', short: 'Cầu Thủ', icon: Users },
   { id: 'form', label: 'Phong Độ Đội', short: 'Phong Độ', icon: TrendingUp },
   { id: 'lineup', label: 'Đội Hình', short: 'Đội Hình', icon: Shirt },
-  { id: 'ballon', label: 'Quả Bóng Vàng', short: 'Bóng Vàng', icon: Trophy },
+  { id: 'ballon', label: 'Quả Bóng Vàng', short: 'Bóng Vàng', icon: GoldenBall },
   { id: 'profile', label: 'Cá Nhân', short: 'Cá Nhân', icon: UserRound },
 ];
 
@@ -91,8 +91,8 @@ export default function App() {
       <nav className={`dock sm:hidden ${hidden ? 'nav-hidden' : ''} ${page === 'admin' ? '!hidden' : ''}`} style={{ ['--n' as any]: NAV.length, ['--i' as any]: Math.max(0, idx) }} aria-label="Điều hướng">
         <span className={`dock-lens ${idx < 0 ? 'off' : ''}`} aria-hidden />
         {NAV.map(n => (
-          <a key={n.id} href={`#/${n.id}`} aria-current={page === n.id ? 'page' : undefined} className={`dock-item ${page === n.id ? 'on' : ''}`}>
-            <n.icon size={19} />{n.short}
+          <a key={n.id} href={`#/${n.id}`} aria-current={page === n.id ? 'page' : undefined} aria-label={n.label} className={`dock-item ${page === n.id ? 'on' : ''}`}>
+            {n.id === 'profile' && data?.me ? <Avatar p={data.me} size={26} /> : <n.icon size={22} aria-hidden />}
           </a>
         ))}
       </nav>

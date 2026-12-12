@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { fmtDate, score, TYPE_LABEL, type Data, type Match } from '../lib';
+import { fmtDate, playerRows, score, TYPE_LABEL, type Data, type Match } from '../lib';
 import { Crest } from './ui';
 
 /** Bộ đếm số (khoảnh khắc "counter-rolls" của skill): các chữ số lăn một lần rồi dừng đúng số thật. */
@@ -62,13 +62,13 @@ function Pitch() {
 
 function Latest({ m, data }: { m?: Match; data: Data }) {
   const s = m ? score(m) : { a: 0, b: 0 };
-  const ra = useRise(s.a, 2400), rb = useRise(s.b, 2500);
+  const ra = useRise(s.a, 1700), rb = useRise(s.b, 1800);
   if (!m) {
     return (
       <div className="vis-card block3d p-5 text-center">
-        <div className="mx-auto w-16 h-16 vi" style={{ ['--vd' as any]: '2.1s' }}><Crest own logoVer={data.logoVer} size={64} /></div>
-        <p className="font-bold text-xl mt-3 vi" style={{ ['--vd' as any]: '2.3s' }}>Chưa có trận nào</p>
-        <p className="text-sm text-mist mt-1 vi" style={{ ['--vd' as any]: '2.5s' }}>Kết quả hiện ở đây ngay sau trận đầu tiên.</p>
+        <div className="mx-auto w-16 h-16 vi" style={{ ['--vd' as any]: '1.4s' }}><Crest own logoVer={data.logoVer} size={64} /></div>
+        <p className="font-bold text-xl mt-3 vi" style={{ ['--vd' as any]: '1.6s' }}>Chưa có trận nào</p>
+        <p className="text-sm text-mist mt-1 vi" style={{ ['--vd' as any]: '1.8s' }}>Kết quả hiện ở đây ngay sau trận đầu tiên.</p>
       </div>
     );
   }
@@ -76,19 +76,19 @@ function Latest({ m, data }: { m?: Match; data: Data }) {
   const vd = (t: number) => ({ ['--vd' as any]: `${t}s` });
   return (
     <div className="vis-card block3d p-4">
-      <div className="flex items-center justify-between text-[.7rem] font-bold tracking-wider mb-3 vi" style={vd(2.1)}>
-        <span className="text-violet-200">{TYPE_LABEL[m.type]} · trận gần nhất</span><span className="text-mist">{fmtDate(m.date)}</span>
+      <div className="flex items-center justify-between text-[.7rem] font-bold tracking-wider mb-3 vi" style={vd(1.4)}>
+        <span className="text-violet-200">{TYPE_LABEL[m.type]} · Trận gần nhất</span><span className="text-mist">{fmtDate(m.date)}</span>
       </div>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         {(['A', 'B'] as const).map((side, i) => {
           const t = side === 'A' ? m.teamA : m.teamB;
           const badge = (
-            <div key={side} className="flex flex-col items-center gap-1.5 min-w-0 text-center vi" style={vd(i === 0 ? 2.2 : 2.4)}>
+            <div key={side} className="flex flex-col items-center gap-1.5 min-w-0 text-center vi" style={vd(i === 0 ? 1.5 : 1.7)}>
               <div className="w-11 h-11 [&>*]:w-full! [&>*]:h-full!"><Crest own={own(side)} logoVer={data.logoVer} size={44} /></div>
               <span className="font-bold text-sm leading-snug break-words max-w-full">{t.name}</span>
             </div>
           );
-          return i === 0 ? [badge, <div key="s" className="scoreboard flex items-center gap-2 vi" style={vd(2.3)} aria-label={`Tỉ số ${s.a} ${s.b}`}><span className="score text-4xl tabular-nums">{ra}</span><span className="text-violet-300/60 font-bold">:</span><span className="score text-4xl tabular-nums">{rb}</span></div>] : badge;
+          return i === 0 ? [badge, <div key="s" className="scoreboard flex items-center gap-2 vi" style={vd(1.6)} aria-label={`Tỉ số ${s.a} ${s.b}`}><span className="score text-4xl tabular-nums">{ra}</span><span className="text-violet-300/60 font-bold">:</span><span className="score text-4xl tabular-nums">{rb}</span></div>] : badge;
         })}
       </div>
     </div>
@@ -97,7 +97,7 @@ function Latest({ m, data }: { m?: Match; data: Data }) {
 
 export function Hero({ data, last }: { data: Data; last?: Match }) {
   const stats = useRef<HTMLDivElement>(null);
-  const figures: [string, number][] = [['Trận', data.matches.length], ['Bàn thắng', data.matches.reduce((n, m) => n + m.goals.length, 0)], ['Cầu thủ', data.players.length]];
+  const figures: [string, number][] = [['Trận', data.matches.length], ['Bàn thắng', playerRows(data.players, data.matches).reduce((n, r) => n + r.goals, 0)], ['Cầu thủ', data.players.length]];
   const key = figures.map(f => f[1]).join('-');
   return (
     <section className="hero" aria-labelledby="hero-h">

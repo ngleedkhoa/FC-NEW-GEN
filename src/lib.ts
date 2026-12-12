@@ -139,6 +139,12 @@ export function shortName(full: string) {
   return `${[...w[w.length - 2]][0].toLocaleUpperCase('vi')}. ${w[w.length - 1]}`;
 }
 
+/** "Phan Thiên Ân" -> "Thiên Ân"; "Nguyễn Lê Đăng Khoa" -> "Đăng Khoa" (bỏ họ, giữ tối đa 2 từ cuối) */
+export function givenName(full: string) {
+  const w = full.normalize('NFC').trim().split(/\s+/);
+  return w.slice(w.length > 2 ? -2 : -1).join(' ');
+}
+
 /** Ẩn thanh điều hướng khi kéo xuống, hiện lại khi kéo lên */
 export function useHideOnScroll() {
   const [hidden, setHidden] = useState(false);

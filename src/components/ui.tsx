@@ -1,6 +1,14 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { ShieldHalf, X, CalendarRange } from 'lucide-react';
+import { createLucideIcon, ShieldHalf, X, CalendarRange } from 'lucide-react';
 import { TYPE_LABEL, useCount, type Player } from '../lib';
+
+/** Cúp Quả Bóng Vàng (quả bóng trên đế), cùng nét vẽ với icon lucide */
+export const GoldenBall = createLucideIcon('golden-ball', [
+  ['circle', { cx: '12', cy: '9', r: '7', key: 'ball' }],
+  ['path', { d: 'm12 6 2.85 2.07-1.09 3.36h-3.52L9.15 8.07z', key: 'patch' }],
+  ['path', { d: 'M12 6V2M14.85 8.07l3.81-1.23M13.76 11.43l2.35 3.23M10.24 11.43l-2.35 3.23M9.15 8.07 5.34 6.84', key: 'seams' }],
+  ['path', { d: 'M9.5 15.6 8 21M14.5 15.6 16 21M6 21h12', key: 'base' }],
+]);
 
 export function Avatar({ p, size = 36, tier, animate }: { p?: Player | null; size?: number; tier?: number; animate?: boolean }) {
   const style = { width: size, height: size, fontSize: size * 0.38 };
