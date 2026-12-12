@@ -96,10 +96,10 @@ export function Players({ data }: { data: Data }) {
               <table className="w-full text-sm min-w-[600px]">
                 <caption className="sr-only">Bảng thống kê cầu thủ. Bấm vào một cầu thủ để xem hồ sơ.</caption>
                 <thead>
-                  <tr className="text-xs text-mist font-semibold border-b border-line bg-black/20">
+                  <tr className="text-xs text-mist font-semibold border-b border-line bg-black/20 whitespace-nowrap">
                     <th scope="col" className="text-left pl-4 pr-2 py-3 w-14">Hạng</th>
-                    <th scope="col" className="text-left py-3 sticky-col">Cầu thủ</th>
-                    <th scope="col" className="px-3 py-3 text-center whitespace-nowrap">Overall</th>
+                    <th scope="col" className="text-left pl-3 pr-3 py-3 sticky-col">Cầu thủ</th>
+                    <th scope="col" className="px-3 py-3 text-center">Overall</th>
                     <th scope="col" className="px-3 py-3 text-center">Phong độ</th>
                     {cols.map(c => (
                       <th key={c.k} scope="col" className="px-3 py-1 text-center">
@@ -114,7 +114,7 @@ export function Players({ data }: { data: Data }) {
                   {rows.map((r, i) => (
                     <tr key={r.p.id} onClick={() => setOpen(r.p.id)} className="border-b border-line/60 last:border-0 hover:bg-violet-500/10 transition-colors cursor-pointer">
                       <td className="pl-4 pr-2 py-2.5 text-mist font-semibold tabular-nums">{i + 1}</td>
-                      <td className="py-2.5 sticky-col pr-3">{nameCell(r.p)}</td>
+                      <td className="py-2.5 pl-3 pr-3 sticky-col">{nameCell(r.p)}</td>
                       <td className="px-3 text-center"><Ovr tier={infos.get(r.p.id)!.tier} className="text-2xl" /></td>
                       <td className="px-3 text-center">{formCell(r.p.id)}</td>
                       {cols.map(c => <td key={c.k} className={`px-3 text-center tabular-nums ${sort === c.k ? 'font-bold text-white' : 'text-mist'} ${c.k === 'ga' ? 'text-violet-200 font-bold' : ''}`}>{r[c.k]}</td>)}
@@ -133,9 +133,9 @@ export function Players({ data }: { data: Data }) {
             <table className="w-full text-sm min-w-[560px]">
               <caption className="sr-only">Bảng thống kê thủ môn. Bấm vào tiêu đề cột để sắp xếp.</caption>
               <thead>
-                <tr className="text-xs text-mist font-semibold border-b border-line bg-black/20">
+                <tr className="text-xs text-mist font-semibold border-b border-line bg-black/20 whitespace-nowrap">
                   <th scope="col" className="text-left pl-4 pr-2 py-3 w-14">Hạng</th>
-                  <th scope="col" className="text-left py-3 sticky-col">Thủ môn</th>
+                  <th scope="col" className="text-left pl-3 pr-3 py-3 sticky-col">Thủ môn</th>
                   <th scope="col" className="px-3 py-3 text-center">Phong độ</th>
                   <th scope="col" className="px-3 py-3 text-center">PL</th>
                   {gkCols.map(c => (
@@ -151,7 +151,7 @@ export function Players({ data }: { data: Data }) {
                 {gkRows.map(({ p, s }, i) => (
                   <tr key={p.id} onClick={() => setOpen(p.id)} className="border-b border-line/60 last:border-0 hover:bg-violet-500/10 transition-colors cursor-pointer">
                     <td className="pl-4 pr-2 py-2.5 text-mist font-semibold tabular-nums">{i + 1}</td>
-                    <td className="py-2.5 sticky-col pr-3">{nameCell(p)}</td>
+                    <td className="py-2.5 pl-3 pr-3 sticky-col">{nameCell(p)}</td>
                     <td className="px-3 text-center">{formCell(p.id)}</td>
                     <td className="px-3 text-center tabular-nums text-mist">{s.p}</td>
                     <td className={`px-3 text-center tabular-nums ${gSort === 'cs' ? 'font-bold text-white' : 'text-mist'}`}>{s.cs}</td>

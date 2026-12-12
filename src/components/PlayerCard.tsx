@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { topMates } from '../lineup';
 import type { Info } from '../rules';
@@ -6,7 +6,7 @@ import type { Match, Player, Row } from '../lib';
 import { Avatar, FormBadge, Ovr } from './ui';
 
 /** Thẻ cầu thủ: nổi lên và xoay vào. Thống kê bên trái, avatar có khung theo hạng bên phải. */
-export function PlayerCard({ row, info, matches, players, infos, onClose }: { row: Row; info: Info; matches: Match[]; players: Player[]; infos: Map<string, Info>; onClose: () => void }) {
+export function PlayerCard({ row, info, matches, players, infos, onClose, period, action }: { row: Row; info: Info; matches: Match[]; players: Player[]; infos: Map<string, Info>; onClose: () => void; period?: string; action?: ReactNode }) {
   const { p } = row;
   const tilt = useRef<HTMLDivElement>(null);
   const mates = topMates(p.id, matches).slice(0, 3);
@@ -42,7 +42,7 @@ export function PlayerCard({ row, info, matches, players, infos, onClose }: { ro
                   <div className="flex items-end gap-3">
                     <Ovr tier={info.tier} className="text-6xl sm:text-7xl" />
                     <div className="pb-1.5 space-y-1">
-                      <div className="text-xs text-mist">Phong độ hiện tại</div>
+                      <div className="text-xs text-mist whitespace-nowrap">{period ? 'Phong độ tháng' : 'Phong độ hiện tại'}</div>
                       <FormBadge grade={info.form} />
                     </div>
                   </div>
@@ -52,6 +52,7 @@ export function PlayerCard({ row, info, matches, players, infos, onClose }: { ro
                     {(p.positions || []).slice(0, 3).map(x => <span key={x} className="tag bg-violet-500/20 text-violet-100 border-violet-400/45"><span>{x}</span></span>)}
                     {p.number == null && !p.positions?.length && <span className="text-xs text-mist">Chưa chọn số áo và vị trí</span>}
                   </div>
+                  {period && <p className="mt-4 -mb-3 text-xs font-semibold text-violet-200 whitespace-nowrap">Thống kê {period}</p>}
                   <dl className="grid grid-cols-4 gap-2 mt-5">
                     {stats.map(([l, v], i) => (
                       <div key={l} className="pc-stat fut-stat" style={{ ['--i' as any]: i }}>
@@ -80,7 +81,7 @@ export function PlayerCard({ row, info, matches, players, infos, onClose }: { ro
 
               <div className="mt-5 pt-4 border-t border-line">
                 <h3 className="text-sm font-bold text-violet-200 mb-3">Đồng đội chơi cùng nhiều nhất</h3>
-                {mates.length === 0 ? <p className="text-sm text-mist">Chưa có dữ liệu trong bộ lọc hiện tại.</p> : (
+                {mates.length === 0 ? <p className="text-sm text-mist">Chưa có dữ liệu trong {period || 'bộ lọc hiện tại'}.</p> : (
                   <ul className="space-y-2">
                     {mates.map((m, i) => (
                       <li key={m.id} className="flex items-center gap-3 min-w-0">
@@ -92,6 +93,7 @@ export function PlayerCard({ row, info, matches, players, infos, onClose }: { ro
                   </ul>
                 )}
               </div>
+              {action && <div className="mt-5">{action}</div>}
             </div>
           </div>
         </div>
