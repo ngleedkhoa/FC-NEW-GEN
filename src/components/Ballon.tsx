@@ -113,17 +113,19 @@ function Vote({ b, data, infos, reload, onRules }: { b: BallotView; data: Data; 
     <div className="panel p-4 sm:p-5 space-y-4">
       <div>
         <h2 className="font-extrabold text-xl">{b.myVote ? 'Bình chọn của bạn' : 'Bình chọn cầu thủ hay nhất'}</h2>
-        <p className="text-sm text-mist mt-1">Chạm vào cầu thủ để xem thẻ, rồi chọn lần lượt {need} người từ hạng 1 trở xuống ({picks.length}/{need} đã chọn). Phiếu bầu được giữ kín. <button type="button" onClick={onRules} className="text-violet-300 font-semibold underline underline-offset-2 cursor-pointer">Xem luật bầu chọn</button></p>
+        <p className="text-sm text-mist mt-1">Bấm ô tròn để chọn lần lượt {need} người từ hạng 1 trở xuống ({picks.length}/{need} đã chọn), bấm lại để bỏ chọn. Chạm vào tên để xem thẻ cầu thủ. Phiếu bầu được giữ kín. <button type="button" onClick={onRules} className="text-violet-300 font-semibold underline underline-offset-2 cursor-pointer">Xem luật bầu chọn</button></p>
       </div>
       <ul className="grid sm:grid-cols-2 gap-2">
         {options.map(id => {
           const p = data.players.find(x => x.id === id); if (!p) return null;
           const rank = picks.indexOf(id) + 1;
           return (
-            <li key={id}>
-              <button type="button" aria-pressed={rank > 0} aria-haspopup="dialog" onClick={() => setView(id)} className={`w-full min-h-14 flex items-center gap-3 px-3 py-2 rounded-xl border text-left cursor-pointer transition-colors ${rank ? 'border-amber-300/70 bg-amber-400/15' : 'border-line hover:bg-white/5'}`}>
+            <li key={id} className={`flex items-center rounded-xl border transition-colors ${rank ? 'border-amber-300/70 bg-amber-400/15' : 'border-line'}`}>
+              <button type="button" aria-haspopup="dialog" aria-label={`Xem thẻ ${p.name}`} onClick={() => setView(id)} className="flex-1 min-w-0 min-h-14 flex items-center gap-3 pl-3 py-2 rounded-l-xl text-left cursor-pointer hover:bg-white/5">
                 <Avatar p={p} size={38} tier={infos.get(id)?.tier} />
                 <span className="flex-1 min-w-0"><span className="block font-semibold break-words">{p.name}</span>{!!p.positions?.length && <span className="block text-xs text-mist">{p.positions.slice(0, 3).join(' · ')}</span>}</span>
+              </button>
+              <button type="button" aria-pressed={rank > 0} aria-label={rank ? `Bỏ chọn ${p.name} (hạng ${rank})` : `Chọn ${p.name}`} disabled={!rank && picks.length >= need} onClick={() => toggle(id)} className="shrink-0 self-stretch w-14 grid place-items-center rounded-r-xl cursor-pointer disabled:cursor-default disabled:opacity-40 active:scale-90 transition">
                 <span className={`bb-rank ${rank ? `r${rank}` : ''}`}>{rank || ''}</span>
               </button>
             </li>
