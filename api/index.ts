@@ -26,7 +26,11 @@ type Match = {
 type Comment = { id: string; matchId: string; playerId: string; text: string; at: number };
 /** Quả Bóng Vàng: bình chọn kín cầu thủ hay nhất tháng. votes[mã người bình chọn] = danh sách tối đa 7 cầu thủ theo thứ tự hạng 1 đến 7 */
 type Ballot = { month: string; startAt?: number | null; endAt?: number | null; locked: boolean; votes: Record<string, string[]> };
-type DB = { players: Player[]; matches: Match[]; comments: Comment[]; logoVer: number; ballots?: Record<string, Ballot> };
+/** Giải đấu: nhiều giải độc lập. Đội có logo lưu riêng (fcng:img:tt:<id>). Slot trận: t:<đội> | g:<bảng>:<hạng> | w:<trận> | null (miễn đấu) */
+type TTeam = { id: string; name: string; group: string | null; logo: number };
+type TFixture = { id: string; stage: 'league' | 'group' | 'ko'; group: string | null; round: number; index: number; home: string | null; away: string | null; hs: number | null; as: number | null; pen: 'home' | 'away' | null };
+type Tournament = { id: string; name: string; format: 'league' | 'knockout' | 'group_ko'; groups: number; teams: TTeam[]; fixtures: TFixture[]; ties: Record<string, string[]>; createdAt: number };
+type DB = { players: Player[]; matches: Match[]; comments: Comment[]; logoVer: number; ballots?: Record<string, Ballot>; tournaments?: Tournament[] };
 
 /* ---------- Lưu trữ ---------- */
 const redisUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -65,6 +69,14 @@ async function loadDB(): Promise<DB> {
   return db;
 }
 const saveDB = (db: DB) => kset(DB_KEY, JSON.stringify(db));
+async function kdel(k: string) {
+  if (useRedis) { await redis(['DEL', k]); return; }
+  let m: Record<string, string> = {};
+  try { m = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch {}
+  delete m[k];
+  fs.mkdirSync(path.dirname(FILE), { recursive: true });
+  fs.writeFileSync(FILE, JSON.stringify(m));
+}
 
 /* ---------- Bảo mật ---------- */
 const hashPw = (pw: string, salt: string) => crypto.scryptSync(pw, salt, 32).toString('hex');
@@ -126,6 +138,79 @@ function cleanMatch(input: any, db: DB, id: string, createdAt: number): Match {
     if (list.length) positions[k] = list;
   }
   return { id, type, date: input.date, createdAt, size: input.size === 5 ? 5 : 7, teamA, teamB, goals, ...(Object.keys(scores).length ? { scores } : {}), ...(Object.keys(positions).length ? { positions } : {}) };
+}
+
+/* ---------- Giải đấu: sinh lịch ---------- */
+const T_FORMATS = ['league', 'knockout', 'group_ko'];
+const T_GROUPS = 'ABCDEFGH'.split('');
+const tRef = (id: string) => `t:${id}`;
+/** Vòng tròn một lượt (thuật toán xoay vòng). Trả về danh sách vòng, mỗi vòng là các cặp [sân nhà, khách] */
+function roundRobin(ids: string[]): [string, string][][] {
+  const arr: (string | null)[] = [...ids];
+  if (arr.length % 2) arr.push(null);
+  const n = arr.length, rounds: [string, string][][] = [];
+  for (let r = 0; r < n - 1; r++) {
+    const pairs: [string, string][] = [];
+    for (let i = 0; i < n / 2; i++) {
+      let a = arr[i], b = arr[n - 1 - i];
+      if (a === null || b === null) continue;
+      if (r % 2) [a, b] = [b, a];
+      pairs.push([a, b]);
+    }
+    rounds.push(pairs);
+    arr.splice(1, 0, arr.pop()!);
+  }
+  return rounds;
+}
+/** Thứ tự xếp hạt giống trong nhánh: 1 gặp N, 4 gặp 5, ... */
+function seedOrder(n: number): number[] {
+  let a = [1];
+  while (a.length < n) { const m = a.length * 2; a = a.flatMap(x => [x, m + 1 - x]); }
+  return a;
+}
+/** Nhánh loại trực tiếp từ cặp vòng đầu; các vòng sau nối theo người thắng */
+function koFixtures(first: [string | null, string | null][]): TFixture[] {
+  const out: TFixture[] = [];
+  let refs: [string | null, string | null][] = first;
+  for (let round = 0; ; round++) {
+    const ids = refs.map(([h, a], index) => {
+      const id = uid();
+      out.push({ id, stage: 'ko', group: null, round, index, home: h, away: a, hs: null, as: null, pen: null });
+      return id;
+    });
+    if (ids.length <= 1) return out;
+    refs = Array.from({ length: ids.length / 2 }, (_, i) => [`w:${ids[2 * i]}`, `w:${ids[2 * i + 1]}`] as [string, string]);
+  }
+}
+function makeSchedule(t: Tournament): TFixture[] {
+  const teams = t.teams;
+  if (teams.length < 2) throw bad('Cần ít nhất 2 đội để tạo lịch');
+  const leg = (members: TTeam[], group: string | null): TFixture[] =>
+    roundRobin(members.map(x => x.id)).flatMap((pairs, round) => pairs.map(([h, a], index): TFixture => ({
+      id: uid(), stage: group ? 'group' : 'league', group, round, index, home: tRef(h), away: tRef(a), hs: null, as: null, pen: null,
+    })));
+  if (t.format === 'league') return leg(teams, null);
+  if (t.format === 'knockout') {
+    const n = teams.length, N = 2 ** Math.ceil(Math.log2(n)), order = seedOrder(N);
+    const ref = (sd: number) => (sd <= n ? tRef(teams[sd - 1].id) : null);
+    return koFixtures(Array.from({ length: N / 2 }, (_, i) => [ref(order[2 * i]), ref(order[2 * i + 1])] as [string | null, string | null]));
+  }
+  if (![2, 4, 8].includes(t.groups)) throw bad('Bảng + loại trực tiếp cần 2, 4 hoặc 8 bảng');
+  const names = T_GROUPS.slice(0, t.groups);
+  if (teams.some(x => !names.includes(x.group as string))) throw bad('Hãy chia tất cả đội vào bảng trước khi tạo lịch');
+  const fixtures: TFixture[] = [];
+  for (const g of names) {
+    const members = teams.filter(x => x.group === g);
+    if (members.length < 2) throw bad(`Bảng ${g} cần ít nhất 2 đội`);
+    fixtures.push(...leg(members, g));
+  }
+  // Mỗi cặp bảng: nhất bảng này gặp nhì bảng kia (chéo nhau), như thể thức phổ biến
+  const qual: [string | null, string | null][] = [];
+  for (let i = 0; i < names.length; i += 2) {
+    const A = names[i], B = names[i + 1];
+    qual.push([`g:${A}:1`, `g:${B}:2`], [`g:${B}:1`, `g:${A}:2`]);
+  }
+  return [...fixtures, ...koFixtures(qual)];
 }
 
 /* ---------- Quả Bóng Vàng ---------- */
@@ -230,6 +315,7 @@ async function route(req: Request): Promise<Response> {
     return json({
       players: db.players.map(p => (isAdmin ? { ...pub(p), username: p.username } : pub(p))),
       matches: db.matches, comments: db.comments, logoVer: db.logoVer, isAdmin,
+      tournaments: [...(db.tournaments || [])].sort((x, y) => y.createdAt - x.createdAt),
       ballots: Object.values(db.ballots || {}).sort((x, y) => y.month.localeCompare(x.month)).map(b => ballotView(b, db, me?.id)),
       me: me ? { ...pub(me), username: me.username } : null,
     });
@@ -421,6 +507,129 @@ async function route(req: Request): Promise<Response> {
       delete db.ballots[c];
       await saveDB(db);
       return json({ ok: true });
+    }
+    // ----- Giải đấu -----
+    if (b === 'tournament') {
+      db.tournaments = db.tournaments || [];
+      const tl = db.tournaments;
+      const tid = parts[2], sub = parts[3], sid = parts[4], act = parts[5];
+      const find = (id: string) => { const t = tl.find(x => x.id === id); if (!t) throw bad('Không tìm thấy giải đấu', 404); return t; };
+      const member = (t: Tournament, id: string) => { const x = t.teams.find(y => y.id === id); if (!x) throw bad('Không tìm thấy đội', 404); return x; };
+      const tn = (v: any) => String(v ?? '').trim().slice(0, 60);
+      const clearSchedule = (t: Tournament) => { t.fixtures = []; t.ties = {}; };
+      const groupsOf = (format: string, groups: any) => {
+        if (!T_FORMATS.includes(format)) throw bad('Thể thức không hợp lệ');
+        const g = format === 'group_ko' ? Number(groups) : 0;
+        if (format === 'group_ko' && ![2, 4, 8].includes(g)) throw bad('Bảng + loại trực tiếp cần 2, 4 hoặc 8 bảng');
+        return g;
+      };
+      if (!tid && method === 'POST') {
+        const name = tn(body.name);
+        if (!name) throw bad('Nhập tên giải');
+        const format = String(body.format);
+        const t: Tournament = { id: uid(), name, format: format as Tournament['format'], groups: groupsOf(format, body.groups), teams: [], fixtures: [], ties: {}, createdAt: Date.now() };
+        tl.push(t);
+        await saveDB(db);
+        return json({ ok: true, id: t.id });
+      }
+      if (tid && !sub && method === 'PUT') {
+        const t = find(tid);
+        if (body.name !== undefined) { const n = tn(body.name); if (!n) throw bad('Nhập tên giải'); t.name = n; }
+        if (body.format !== undefined || body.groups !== undefined) {
+          const format = String(body.format ?? t.format);
+          const groups = groupsOf(format, body.groups ?? t.groups);
+          if (format !== t.format || groups !== t.groups) {
+            t.format = format as Tournament['format']; t.groups = groups;
+            t.teams.forEach(x => { x.group = null; });
+            clearSchedule(t);
+          }
+        }
+        await saveDB(db);
+        return json({ ok: true });
+      }
+      if (tid && !sub && method === 'DELETE') {
+        const t = find(tid);
+        for (const x of t.teams) await kdel(`fcng:img:tt:${x.id}`);
+        db.tournaments = tl.filter(x => x.id !== tid);
+        await saveDB(db);
+        return json({ ok: true });
+      }
+      if (tid && sub === 'team' && !sid && method === 'POST') {
+        const t = find(tid);
+        const name = tn(body.name);
+        if (!name) throw bad('Nhập tên đội');
+        if (t.teams.length >= 32) throw bad('Tối đa 32 đội mỗi giải');
+        t.teams.push({ id: uid(), name, group: null, logo: 0 });
+        clearSchedule(t);
+        await saveDB(db);
+        return json({ ok: true });
+      }
+      if (tid && sub === 'team' && sid && !act && method === 'PUT') {
+        const t = find(tid), x = member(t, sid);
+        if (body.name !== undefined) { const n = tn(body.name); if (!n) throw bad('Nhập tên đội'); x.name = n; }
+        if (body.group !== undefined) {
+          const g = body.group === null || body.group === '' ? null : String(body.group);
+          if (g !== null && (t.format !== 'group_ko' || !T_GROUPS.slice(0, t.groups).includes(g))) throw bad('Bảng không hợp lệ');
+          if (g !== x.group) { x.group = g; clearSchedule(t); }
+        }
+        await saveDB(db);
+        return json({ ok: true });
+      }
+      if (tid && sub === 'team' && sid && !act && method === 'DELETE') {
+        const t = find(tid);
+        member(t, sid);
+        t.teams = t.teams.filter(y => y.id !== sid);
+        await kdel(`fcng:img:tt:${sid}`);
+        clearSchedule(t);
+        await saveDB(db);
+        return json({ ok: true });
+      }
+      if (tid && sub === 'team' && sid && act === 'logo' && method === 'POST') {
+        const t = find(tid), x = member(t, sid);
+        const s = String(body.dataUrl || '');
+        if (!/^data:image\/(jpeg|png|webp);base64,/.test(s) || s.length > 1_200_000) throw bad('Logo không hợp lệ hoặc quá lớn');
+        await kset(`fcng:img:tt:${sid}`, s);
+        x.logo = Date.now();
+        await saveDB(db);
+        return json({ ok: true });
+      }
+      if (tid && sub === 'schedule' && method === 'POST') {
+        const t = find(tid);
+        t.fixtures = makeSchedule(t);
+        t.ties = {};
+        await saveDB(db);
+        return json({ ok: true, count: t.fixtures.length });
+      }
+      if (tid && sub === 'fixture' && sid && method === 'PUT') {
+        const t = find(tid);
+        const f = t.fixtures.find(y => y.id === sid);
+        if (!f) throw bad('Không tìm thấy trận', 404);
+        if (!f.home || !f.away) throw bad('Trận này chưa có đủ hai đội');
+        const num = (v: any) => {
+          if (v === null || v === undefined || v === '') return null;
+          const n = Number(v);
+          if (!Number.isInteger(n) || n < 0 || n > 99) throw bad('Tỉ số phải là số nguyên từ 0 đến 99');
+          return n;
+        };
+        f.hs = num(body.hs); f.as = num(body.as);
+        f.pen = f.stage === 'ko' && f.hs !== null && f.hs === f.as && (body.pen === 'home' || body.pen === 'away') ? body.pen : null;
+        await saveDB(db);
+        return json({ ok: true });
+      }
+      if (tid && sub === 'ties' && method === 'PUT') {
+        const t = find(tid);
+        const key = String(body.key || '');
+        const order: string[] = Array.isArray(body.order) ? body.order.map(String) : [];
+        const members = key.split(',');
+        if (!key || members.some(m => !t.teams.some(x => x.id === m))) throw bad('Nhóm hòa không hợp lệ');
+        if (!order.length) delete t.ties[key];
+        else {
+          if (order.length !== members.length || members.some(m => !order.includes(m))) throw bad('Thứ tự chưa đủ các đội trong nhóm hòa');
+          t.ties[key] = order;
+        }
+        await saveDB(db);
+        return json({ ok: true });
+      }
     }
     if (b === 'logo' && method === 'POST') {
       const s = String(body.dataUrl || '');

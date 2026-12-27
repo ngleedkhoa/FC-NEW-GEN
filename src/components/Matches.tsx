@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Form } from './Form';
 import { ChevronDown, CircleDot, Send, Target, Trash2, CalendarDays, Star, Undo2, UserRound } from 'lucide-react';
 import { call, fmtDate, goalSide, inRange, score, shortName, sortMatches, type Data, type Goal, type Match, GUEST, GUEST_NAME } from '../lib';
 import { Avatar, Crest, DateFilter, Empty, Seg, TypeTag } from './ui';
@@ -13,6 +14,7 @@ export const isOwn = (m: Match, side: 'A' | 'B') => side === 'A' || m.type === '
 
 export function Matches({ data, reload, isAdmin }: Props) {
   const [type, setType] = useState<Filter>('all');
+  const [view, setView] = useState<'matches' | 'form'>('matches');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const list = sortMatches(data.matches).filter(m => (type === 'all' || (type === 'keo' ? m.type !== 'noibo' : m.type === 'noibo')) && inRange(m, from, to));
@@ -20,6 +22,8 @@ export function Matches({ data, reload, isAdmin }: Props) {
   return (
     <section>
       <Hero data={data} last={sortMatches(data.matches)[0]} />
+      <div className="mb-6"><Seg full value={view} onChange={setView} options={[{ id: 'matches', label: 'Các trận đấu' }, { id: 'form', label: 'Phong độ đội' }]} /></div>
+      {view === 'form' ? <Form data={data} /> : <>
       <h2 className="h-section font-extrabold text-2xl mb-4">Các trận đấu</h2>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between mb-5">
         <Seg value={type} onChange={setType} options={[{ id: 'all', label: 'Tất cả' }, { id: 'keo', label: 'Kèo' }, { id: 'noibo', label: 'Nội bộ' }]} />
@@ -30,6 +34,7 @@ export function Matches({ data, reload, isAdmin }: Props) {
       ) : (
         <div className="grid gap-4">{list.map((m, i) => <MatchCard key={m.id} i={i} m={m} data={data} reload={reload} isAdmin={isAdmin} />)}</div>
       )}
+      </>}
     </section>
   );
 }

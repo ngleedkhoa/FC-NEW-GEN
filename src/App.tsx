@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { CalendarDays, Shirt, TrendingUp, UserRound, Users } from 'lucide-react';
+import { CalendarDays, Shirt, Trophy, UserRound, Users } from 'lucide-react';
 import { useData, useDragScroll, useHash, useHideOnScroll, useScrollReveal, useSwipe } from './lib';
 import { Avatar, Crest, GoldenBall } from './components/ui';
 import { Matches } from './components/Matches';
 import { Players } from './components/Players';
-import { Form } from './components/Form';
+import { Tournaments } from './components/Tournament';
 import { Profile } from './components/Profile';
 import { Admin } from './components/Admin';
 import { LineupHub } from './components/LineupHub';
@@ -13,8 +13,8 @@ import { Ballon } from './components/Ballon';
 const NAV = [
   { id: 'matches', label: 'Trận Đấu', short: 'Trận Đấu', icon: CalendarDays },
   { id: 'players', label: 'Cầu Thủ', short: 'Cầu Thủ', icon: Users },
-  { id: 'form', label: 'Phong Độ Đội', short: 'Phong Độ', icon: TrendingUp },
   { id: 'lineup', label: 'Đội Hình', short: 'Đội Hình', icon: Shirt },
+  { id: 'tournament', label: 'Giải Đấu', short: 'Giải Đấu', icon: Trophy },
   { id: 'ballon', label: 'Quả Bóng Vàng', short: 'Bóng Vàng', icon: GoldenBall },
   { id: 'profile', label: 'Cá Nhân', short: 'Cá Nhân', icon: UserRound },
 ];
@@ -79,7 +79,7 @@ export default function App() {
               <div className="space-y-4" aria-busy="true" aria-label="Đang tải dữ liệu"><div className="skeleton h-64" /><div className="skeleton h-12" /><div className="skeleton h-44" /><div className="skeleton h-44" /></div>
             )
           ) : page === 'players' ? <Players data={data} />
-            : page === 'form' ? <Form data={data} />
+            : page === 'tournament' ? <Tournaments data={data} />
             : page === 'lineup' ? <LineupHub data={data} />
             : page === 'ballon' ? <Ballon data={data} reload={reload} />
             : page === 'profile' ? <Profile data={data} reload={reload} />

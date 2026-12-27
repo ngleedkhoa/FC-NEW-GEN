@@ -18,7 +18,8 @@ export type Comment = { id: string; matchId: string; playerId: string; text: str
 /** Quả Bóng Vàng: một đợt bình chọn kín trong tháng. results chỉ có sau khi công bố. */
 export type BallotView = { month: string; startAt: number | null; endAt: number | null; locked: boolean; status: 'upcoming' | 'open' | 'closed'; reason: 'locked' | 'ended' | 'all' | null; candidates: string[]; voted: number; total: number; myVote: string[] | null; canVote: boolean; results: { id: string; points: number; firsts: number; votes: number }[] | null };
 export const fmtMonth = (m: string) => m.split('-').reverse().join('/');
-export type Data = { players: Player[]; matches: Match[]; comments: Comment[]; logoVer: number; isAdmin: boolean; ballots: BallotView[]; me: Player | null };
+import type { Tournament } from './tournament';
+export type Data = { players: Player[]; matches: Match[]; comments: Comment[]; logoVer: number; isAdmin: boolean; ballots: BallotView[]; me: Player | null; tournaments: Tournament[] };
 
 const TK = 'fcng_token';
 const AK = 'fcng_admin';

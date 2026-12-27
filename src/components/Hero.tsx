@@ -18,22 +18,57 @@ function useRoll(host: React.RefObject<HTMLDivElement | null>) {
   }, [host]);
 }
 
-/** Số chạy từ 0 lên giá trị thật sau `delay` ms (chạy khi kết quả bắt đầu hiện) */
-function useRise(target: number, delay: number, dur = 600) {
-  const [v, setV] = useState(0);
+type Timing = { delay: number; dur: number };
+/** Số chạy từ 0 lên giá trị thật, đúng khung thời gian thẻ "Trận gần nhất" hiện ra (null = hiện luôn) */
+function useRise(target: number, timing: Timing | null) {
+  const [v, setV] = useState(timing ? 0 : target);
+  const delay = timing?.delay ?? 0, dur = timing?.dur ?? 0, on = !!timing;
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(target); return; }
+    if (!on || matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(target); return; }
     let raf = 0;
     const t0 = performance.now() + delay;
     const tick = (t: number) => {
-      const k = Math.min(1, Math.max(0, (t - t0) / dur));
+      const k = dur > 0 ? Math.min(1, Math.max(0, (t - t0) / dur)) : 1;
       setV(Math.round(target * (1 - Math.pow(1 - k, 3))));
       if (k < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [target, delay, dur]);
+  }, [target, on, delay, dur]);
   return v;
+}
+
+/**
+ * Đồng bộ: thẻ "Trận gần nhất" hiện ra sao cho kết thúc đúng lúc các con số bàn thắng / trận / cầu thủ
+ * chạy xong. Thời điểm chạy xong lấy từ chính hoạt ảnh của bộ đếm (không dùng độ trễ cố định).
+ */
+function useRollSync(host: React.RefObject<HTMLDivElement | null>, card: React.RefObject<HTMLDivElement | null>, setTiming: (t: Timing) => void) {
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = () => {
+      const h = host.current, c = card.current;
+      if (h && c && h.querySelector('.is-on')) {
+        let rem = 0;
+        for (const strip of h.querySelectorAll<HTMLElement>('.mo-cr__strip'))
+          for (const a of strip.getAnimations()) rem = Math.max(rem, Number(a.effect?.getComputedTiming().endTime ?? 0) - Number(a.currentTime ?? 0));
+        const va = c.getAnimations().find(a => (a as CSSAnimation).animationName === 'visIn') as CSSAnimation | undefined;
+        if (rem > 0 && va) {
+          const el = Number(va.currentTime ?? 0);           // đã chạy được bao lâu kể từ khi thẻ vào trang
+          const dur = Math.min(750, rem);           // thời lượng hiện thẻ
+          const cd = el + rem - dur;               // thẻ bắt đầu hiện sao cho kết thúc đúng lúc số chạy xong
+          c.style.setProperty('--cdur', `${Math.round(dur)}ms`);
+          c.style.setProperty('--cd', `${Math.round(cd)}ms`);
+          setTiming({ delay: Math.max(0, cd - el), dur: rem });
+        }
+        return;
+      }
+      if (performance.now() - t0 < 4000) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [host, card, setTiming]);
 }
 
 /** Mặt sân: các vạch kẻ vẽ lần lượt (CSS, không dùng thư viện) */
@@ -60,9 +95,9 @@ function Pitch() {
   );
 }
 
-function Latest({ m, data }: { m?: Match; data: Data }) {
+function Latest({ m, data, cardRef, timing }: { m?: Match; data: Data; cardRef: React.RefObject<HTMLDivElement | null>; timing: Timing | null }) {
   const s = m ? score(m) : { a: 0, b: 0 };
-  const ra = useRise(s.a, 1700), rb = useRise(s.b, 1800);
+  const ra = useRise(s.a, timing), rb = useRise(s.b, timing);
   if (!m) {
     return (
       <div className="vis-card block3d p-5 text-center">
@@ -73,22 +108,23 @@ function Latest({ m, data }: { m?: Match; data: Data }) {
     );
   }
   const own = (side: 'A' | 'B') => side === 'A' || m.type === 'noibo';
-  const vd = (t: number) => ({ ['--vd' as any]: `${t}s` });
+  // các phần tử con chạy sau khi thẻ bắt đầu hiện (cộng thêm t giây)
+  const vd = (t: number) => ({ ['--vd' as any]: `calc(var(--cd, 1.2s) + ${t}s)` });
   return (
-    <div className="vis-card block3d p-4">
-      <div className="flex items-center justify-between text-[.7rem] font-bold tracking-wider mb-3 vi" style={vd(1.4)}>
+    <div ref={cardRef} className="vis-card block3d p-4">
+      <div className="flex items-center justify-between text-[.7rem] font-bold tracking-wider mb-3 vi" style={vd(0.2)}>
         <span className="text-violet-200">{TYPE_LABEL[m.type]} · Trận gần nhất</span><span className="text-mist">{fmtDate(m.date)}</span>
       </div>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         {(['A', 'B'] as const).map((side, i) => {
           const t = side === 'A' ? m.teamA : m.teamB;
           const badge = (
-            <div key={side} className="flex flex-col items-center gap-1.5 min-w-0 text-center vi" style={vd(i === 0 ? 1.5 : 1.7)}>
+            <div key={side} className="flex flex-col items-center gap-1.5 min-w-0 text-center vi" style={vd(i === 0 ? 0.3 : 0.5)}>
               <div className="w-11 h-11 [&>*]:w-full! [&>*]:h-full!"><Crest own={own(side)} logoVer={data.logoVer} size={44} /></div>
               <span className="font-bold text-sm leading-snug break-words max-w-full">{t.name}</span>
             </div>
           );
-          return i === 0 ? [badge, <div key="s" className="scoreboard flex items-center gap-2 vi" style={vd(1.6)} aria-label={`Tỉ số ${s.a} ${s.b}`}><span className="score text-4xl tabular-nums">{ra}</span><span className="text-violet-300/60 font-bold">:</span><span className="score text-4xl tabular-nums">{rb}</span></div>] : badge;
+          return i === 0 ? [badge, <div key="s" className="scoreboard flex items-center gap-2 vi" style={vd(0.4)} aria-label={`Tỉ số ${s.a} ${s.b}`}><span className="score text-4xl tabular-nums">{ra}</span><span className="text-violet-300/60 font-bold">:</span><span className="score text-4xl tabular-nums">{rb}</span></div>] : badge;
         })}
       </div>
     </div>
@@ -97,6 +133,9 @@ function Latest({ m, data }: { m?: Match; data: Data }) {
 
 export function Hero({ data, last }: { data: Data; last?: Match }) {
   const stats = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const [timing, setTiming] = useState<Timing | null>(null);
+  useRollSync(stats, card, setTiming);
   const figures: [string, number][] = [['Trận', data.matches.length], ['Bàn thắng', playerRows(data.players, data.matches).reduce((n, r) => n + r.goals, 0)], ['Cầu thủ', data.players.length]];
   const key = figures.map(f => f[1]).join('-');
   return (
@@ -108,16 +147,12 @@ export function Hero({ data, last }: { data: Data; last?: Match }) {
         </h1>
         <div className="hero-after">
           <p className="text-mist mt-5 max-w-md text-base leading-relaxed">Tỉ số, bàn thắng và kiến tạo của từng cầu thủ, cập nhật sau mỗi trận.</p>
-          <div className="flex flex-wrap gap-3 mt-6">
-            <a className="btn btn-primary" href="#/form">Xem phong độ đội</a>
-            <a className="btn btn-ghost" href="#/players">Xem bảng cầu thủ</a>
-          </div>
           <RollRow key={key} figures={figures} host={stats} />
         </div>
       </div>
       <div className="visual">
         <Pitch />
-        <Latest m={last} data={data} />
+        <Latest m={last} data={data} cardRef={card} timing={timing} />
       </div>
     </section>
   );
