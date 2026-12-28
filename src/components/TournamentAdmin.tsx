@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import { call, type Data } from '../lib';
-import { FORMATS, GROUP_NAMES, fixtureHeading, pendingTies, refLabel, stageOrder, teamName, teamOf, type Fixture, type Format, type Tournament } from '../tournament';
+import { call, type Data, type Player } from '../lib';
+import { FORMATS, GROUP_NAMES, fixtureHeading, pendingTies, refLabel, stageOrder, teamName, teamOf, type Fixture, type Format, type TEvent, type Tournament } from '../tournament';
 import { Empty, ImagePicker, Seg } from './ui';
-import { FixtureCard, TeamLogo } from './Tournament';
+import { TeamLogo } from './Tournament';
 
 type Run = (f: () => Promise<unknown>, ok: string) => Promise<void>;
 
@@ -56,14 +56,14 @@ export function TournamentAdmin({ data, reload }: { data: Data; reload: () => Pr
               {data.tournaments.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
           </div>
-          <Editor key={t.id} t={t} run={run} onDeleted={() => setSel('')} />
+          <Editor key={t.id} club={data.players} t={t} run={run} onDeleted={() => setSel('')} />
         </>
       )}
     </div>
   );
 }
 
-function Editor({ t, run, onDeleted }: { t: Tournament; run: Run; onDeleted: () => void }) {
+function Editor({ t, club, run, onDeleted }: { club: Player[]; t: Tournament; run: Run; onDeleted: () => void }) {
   const [name, setName] = useState(t.name);
   const [format, setFormat] = useState<Format>(t.format);
   const [groups, setGroups] = useState(String(t.groups || 2));
@@ -125,7 +125,7 @@ function Editor({ t, run, onDeleted }: { t: Tournament; run: Run; onDeleted: () 
         {t.teams.length === 0 ? <Empty>Chưa có đội nào.</Empty> : (
           <ul className="divide-y divide-line/60">
             {t.teams.map(team => (
-              <TeamRow key={`${team.id}:${team.name}`} t={t} teamId={team.id} groupNames={groupNames} grouped={grouped} run={run} ok={ok} base={base} />
+              <TeamRow key={`${team.id}:${team.name}`} club={club} t={t} teamId={team.id} groupNames={groupNames} grouped={grouped} run={run} ok={ok} base={base} />
             ))}
           </ul>
         )}
@@ -149,11 +149,11 @@ function Editor({ t, run, onDeleted }: { t: Tournament; run: Run; onDeleted: () 
       {hasSchedule && (
         <section className="space-y-3">
           <h2 className="font-extrabold text-lg">Kết quả</h2>
-          <p className="text-xs text-mist">Nhập tỉ số rồi bấm Lưu. Trận loại trực tiếp hòa thì chọn đội thắng luân lưu.</p>
+          <p className="text-xs text-mist">Mở trận, thêm bàn thắng cho từng đội rồi bấm Lưu kết quả. Tỉ số tự tính.</p>
           {[...t.fixtures].sort((a, b) => stageOrder(a) - stageOrder(b) || (a.group ?? '').localeCompare(b.group ?? '') || a.round - b.round || a.index - b.index).map((f, i, all) => (
             <div key={f.id}>
               {(i === 0 || fixtureHeading(t, all[i - 1]) !== fixtureHeading(t, f)) && <h3 className="eyebrow pt-3">{fixtureHeading(t, f)}</h3>}
-              <ResultRow key={`${f.id}:${f.hs}:${f.as}:${f.pen}`} t={t} f={f} run={run} base={base} />
+              <ResultRow key={`${f.id}:${f.hs}:${f.as}:${f.pen}:${JSON.stringify(f.events)}`} t={t} f={f} run={run} base={base} />
             </div>
           ))}
         </section>
@@ -170,7 +170,7 @@ function Editor({ t, run, onDeleted }: { t: Tournament; run: Run; onDeleted: () 
   );
 }
 
-function TeamRow({ t, teamId, groupNames, grouped, run, ok, base }: { t: Tournament; teamId: string; groupNames: string[]; grouped: boolean; run: Run; ok: (m: string) => boolean; base: string }) {
+function TeamRow({ t, club, teamId, groupNames, grouped, run, ok, base }: { club: Player[]; t: Tournament; teamId: string; groupNames: string[]; grouped: boolean; run: Run; ok: (m: string) => boolean; base: string }) {
   const team = t.teams.find(x => x.id === teamId)!;
   const [v, setV] = useState(team.name);
   const save = () => {
@@ -199,50 +199,92 @@ function TeamRow({ t, teamId, groupNames, grouped, run, ok, base }: { t: Tournam
             </>
           )}
         </div>
+        <Squad t={t} teamId={team.id} club={club} run={run} base={base} />
       </div>
       <button className="btn btn-danger !px-3 shrink-0" aria-label={`Xóa đội ${team.name}`} onClick={() => ok(`Xóa đội ${team.name}.`) && confirm(`Xóa đội "${team.name}"?`) && run(() => call(`${base}/team/${team.id}`, 'DELETE', undefined, true), 'Đã xóa đội')}><Trash2 size={15} /></button>
     </li>
   );
 }
 
+const KINDS = [['goal', 'Bàn thắng'], ['pen', 'Penalty (P)'], ['og', 'Phản lưới (OG)'], ['yellow', 'Thẻ vàng'], ['red', 'Thẻ đỏ']] as const;
+const isGoal = (e: TEvent) => e.type === 'goal' || e.type === 'pen' || e.type === 'og';
+const SIDES = ['home', 'away'] as const;
+
+/** Nhập kết quả giống trận nội bộ: thêm bàn theo từng đội, tỉ số tự tính; thành viên lấy theo đội */
 function ResultRow({ t, f, run, base }: { t: Tournament; f: Fixture; run: Run; base: string }) {
-  const h = teamOf(t, f.home), a = teamOf(t, f.away);
-  const [hs, setHs] = useState(f.hs === null ? '' : String(f.hs));
-  const [as, setAs] = useState(f.as === null ? '' : String(f.as));
+  const ids = { home: teamOf(t, f.home), away: teamOf(t, f.away) };
+  const [events, setEvents] = useState<TEvent[]>(() => {
+    // tỉ số đã nhập trước đây mà thiếu người ghi bàn thì giữ bằng các bàn "Không rõ"
+    const list = [...(f.events ?? [])];
+    for (const side of SIDES) {
+      const saved = (side === 'home' ? f.hs : f.as) ?? 0;
+      for (let n = list.filter(e => e.side === side && isGoal(e)).length; n < saved; n++) list.push({ side, type: 'goal', player: null, assist: null });
+    }
+    return list;
+  });
   const [pen, setPen] = useState<'home' | 'away' | ''>(f.pen ?? '');
-  const bye = f.home === null || f.away === null;
-  if (bye) return <div className="panel px-4 py-3 text-sm text-mist">{teamName(t, teamOf(t, f.home ?? f.away))} được miễn đấu vòng này</div>;
-  const same = hs !== '' && as !== '' && hs === as;
-  const needPen = f.stage === 'ko' && same && h && a;
-  const save = () => run(() => call(`${base}/fixture/${f.id}`, 'PUT', {
-    hs: hs === '' ? null : Number(hs), as: as === '' ? null : Number(as), pen: needPen && pen ? pen : null,
-  }, true), 'Đã lưu kết quả');
-  const label = (id: string | null, slot: string | null) => (id ? teamName(t, id) : refLabel(t, slot));
+  if (f.home === null || f.away === null) return <div className="panel px-4 py-3 text-sm text-mist">{teamName(t, teamOf(t, f.home ?? f.away))} được miễn đấu vòng này</div>;
+  if (!ids.home || !ids.away) return <div className="panel px-4 py-3 text-sm text-mist">{refLabel(t, f.home)} – {refLabel(t, f.away)}: chờ xác định đội</div>;
+  const goals = (side: 'home' | 'away') => events.filter(e => e.side === side && isGoal(e)).length;
+  const needPen = f.stage === 'ko' && goals('home') === goals('away');
+  const played = f.hs !== null && f.as !== null;
+  const squad = (id: string | null) => t.teams.find(x => x.id === id)?.players ?? [];
+  const set = (i: number, patch: Partial<TEvent>) => setEvents(events.map((e, j) => (j === i ? { ...e, ...patch } : e)));
+  const put = (body: unknown, msg: string) => run(() => call(`${base}/fixture/${f.id}`, 'PUT', body, true), msg);
   return (
-    <div className="panel px-3 py-3 sm:px-4 space-y-2">
-      <div className="flex items-center gap-2">
-        <span className={`flex-1 min-w-0 text-right truncate text-sm font-semibold ${h ? '' : 'italic text-mist'}`}>{label(h, f.home)}</span>
-        <label className="sr-only" htmlFor={`h-${f.id}`}>Bàn thắng bên trái</label>
-        <input id={`h-${f.id}`} className="field !w-14 !px-1 text-center tabular-nums" inputMode="numeric" value={hs} onChange={e => setHs(e.target.value.replace(/\D/g, '').slice(0, 2))} />
-        <span className="text-mist">–</span>
-        <label className="sr-only" htmlFor={`a-${f.id}`}>Bàn thắng bên phải</label>
-        <input id={`a-${f.id}`} className="field !w-14 !px-1 text-center tabular-nums" inputMode="numeric" value={as} onChange={e => setAs(e.target.value.replace(/\D/g, '').slice(0, 2))} />
-        <span className={`flex-1 min-w-0 truncate text-sm font-semibold ${a ? '' : 'italic text-mist'}`}>{label(a, f.away)}</span>
-      </div>
-      {needPen && (
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="text-xs text-amber-200" htmlFor={`p-${f.id}`}>Hòa, chọn đội thắng luân lưu:</label>
-          <select id={`p-${f.id}`} className="field !w-auto !py-1.5 text-sm" value={pen} onChange={e => setPen(e.target.value as 'home' | 'away' | '')}>
-            <option value="">Chọn</option>
-            <option value="home">{teamName(t, h)}</option>
-            <option value="away">{teamName(t, a)}</option>
-          </select>
+    <details className="panel px-3 py-3 sm:px-4">
+      <summary className="cursor-pointer text-sm font-semibold">{teamName(t, ids.home)} {played ? `${f.hs} : ${f.as}` : 'vs'} {teamName(t, ids.away)}</summary>
+      <div className="pt-3 space-y-4">
+        <div className="score text-3xl text-center">{goals('home')} : {goals('away')}</div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {SIDES.map(side => (
+            <div key={side} className="space-y-2 min-w-0">
+              <div className="eyebrow">{teamName(t, ids[side])}</div>
+              {events.map((e, i) => {
+                if (e.side !== side) return null;
+                const from = squad(ids[e.type === 'og' ? (side === 'home' ? 'away' : 'home') : side]);
+                return (
+                  <div key={i} className="flex gap-2 rounded-xl border border-line p-2">
+                    <div className="flex-1 min-w-0 grid gap-2">
+                      <select className="field" aria-label="Loại" value={e.type} onChange={v => set(i, { type: v.target.value as TEvent['type'], player: null, assist: null })}>
+                        {KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                      </select>
+                      <select className="field" aria-label="Cầu thủ" value={e.player ?? ''} onChange={v => set(i, { player: v.target.value || null })}>
+                        <option value="">{isGoal(e) ? 'Không rõ' : 'Chọn cầu thủ'}</option>
+                        {from.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                      </select>
+                      {e.type === 'goal' && (
+                        <select className="field" aria-label="Kiến tạo" value={e.assist ?? ''} onChange={v => set(i, { assist: v.target.value || null })}>
+                          <option value="">Không kiến tạo</option>
+                          {from.filter(p => p.id !== e.player).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                        </select>
+                      )}
+                    </div>
+                    <button className="btn btn-danger !px-3" aria-label="Xóa" onClick={() => setEvents(events.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
+                  </div>
+                );
+              })}
+              <div className="flex gap-2">
+                <button className="btn btn-ghost text-sm" onClick={() => setEvents([...events, { side, type: 'goal', player: null, assist: null }])}>Thêm bàn</button>
+                <button className="btn btn-ghost text-sm" onClick={() => setEvents([...events, { side, type: 'yellow', player: null, assist: null }])}>Thêm thẻ</button>
+              </div>
+            </div>
+          ))}
         </div>
-      )}
-      <div className="flex justify-end">
-        <button className="btn btn-ghost !py-1.5" onClick={save}>Lưu</button>
+        {needPen && (
+          <label className="block text-xs text-mist">Hòa: đội thắng luân lưu
+            <select className="field mt-1" value={pen} onChange={e => setPen(e.target.value as 'home' | 'away' | '')}>
+              <option value="">Chọn</option>
+              {SIDES.map(side => <option key={side} value={side}>{teamName(t, ids[side])}</option>)}
+            </select>
+          </label>
+        )}
+        <div className="flex justify-end gap-2">
+          {played && <button className="btn btn-ghost" onClick={() => confirm('Xóa kết quả trận này?') && put({ hs: null, as: null, events: [] }, 'Đã xóa kết quả')}>Xóa kết quả</button>}
+          <button className="btn btn-primary" onClick={() => put({ hs: goals('home'), as: goals('away'), pen: needPen && pen ? pen : null, events }, 'Đã lưu kết quả')}>Lưu kết quả</button>
+        </div>
       </div>
-    </div>
+    </details>
   );
 }
 
@@ -283,3 +325,33 @@ function TieBox({ t, members, label, run, base }: { t: Tournament; members: stri
     </div>
   );
 }
+
+/** Danh sách cầu thủ của một đội trong giải */
+function Squad({ t, teamId, club, run, base }: { t: Tournament; teamId: string; club: Player[]; run: Run; base: string }) {
+  const [name, setName] = useState('');
+  const squad = t.teams.find(x => x.id === teamId)?.players ?? [];
+  const taken = new Set(t.teams.flatMap(x => (x.players ?? []).map(p => p.playerId)));
+  const add = (body: unknown) => run(async () => { await call(`${base}/team/${teamId}/player`, 'POST', body, true); setName(''); }, 'Đã thêm cầu thủ');
+  return (
+    <details>
+      <summary className="cursor-pointer text-sm font-semibold py-1">Cầu thủ ({squad.length})</summary>
+      <div className="space-y-2 pt-2">
+        <div className="flex flex-wrap gap-2">
+          {squad.map(p => (
+            <button key={p.id} className="btn btn-ghost !py-1 text-xs" aria-label={`Xóa ${p.name}`}
+              onClick={() => confirm(`Xóa ${p.name} khỏi đội?`) && run(() => call(`${base}/team/${teamId}/player/${p.id}`, 'DELETE', undefined, true), 'Đã xóa cầu thủ')}>{p.name} ×</button>
+          ))}
+        </div>
+        <select className="field !py-1.5 text-sm" aria-label="Thêm cầu thủ CLB" value="" onChange={e => e.target.value && add({ playerId: e.target.value })}>
+          <option value="">Thêm cầu thủ CLB…</option>
+          {club.filter(p => !taken.has(p.id)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+        <form className="flex gap-2" onSubmit={e => { e.preventDefault(); if (name.trim()) add({ name: name.trim() }); }}>
+          <input className="field flex-1 min-w-0 !py-1.5 text-sm" aria-label="Tên cầu thủ ngoài CLB" placeholder="Hoặc nhập tên" value={name} maxLength={60} onChange={e => setName(e.target.value)} />
+          <button className="btn btn-ghost !py-1.5" type="submit">Thêm</button>
+        </form>
+      </div>
+    </details>
+  );
+}
+

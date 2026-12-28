@@ -27,8 +27,10 @@ type Comment = { id: string; matchId: string; playerId: string; text: string; at
 /** Quả Bóng Vàng: bình chọn kín cầu thủ hay nhất tháng. votes[mã người bình chọn] = danh sách tối đa 7 cầu thủ theo thứ tự hạng 1 đến 7 */
 type Ballot = { month: string; startAt?: number | null; endAt?: number | null; locked: boolean; votes: Record<string, string[]> };
 /** Giải đấu: nhiều giải độc lập. Đội có logo lưu riêng (fcng:img:tt:<id>). Slot trận: t:<đội> | g:<bảng>:<hạng> | w:<trận> | null (miễn đấu) */
-type TTeam = { id: string; name: string; group: string | null; logo: number };
-type TFixture = { id: string; stage: 'league' | 'group' | 'ko'; group: string | null; round: number; index: number; home: string | null; away: string | null; hs: number | null; as: number | null; pen: 'home' | 'away' | null };
+type TPlayer = { id: string; name: string; playerId: string | null };
+type TEvent = { side: 'home' | 'away'; type: 'goal' | 'pen' | 'og' | 'yellow' | 'red'; player: string | null; assist: string | null };
+type TTeam = { id: string; name: string; group: string | null; logo: number; players?: TPlayer[] };
+type TFixture = { id: string; stage: 'league' | 'group' | 'ko'; group: string | null; round: number; index: number; home: string | null; away: string | null; hs: number | null; as: number | null; pen: 'home' | 'away' | null; events?: TEvent[] };
 type Tournament = { id: string; name: string; format: 'league' | 'knockout' | 'group_ko'; groups: number; teams: TTeam[]; fixtures: TFixture[]; ties: Record<string, string[]>; createdAt: number };
 type DB = { players: Player[]; matches: Match[]; comments: Comment[]; logoVer: number; ballots?: Record<string, Ballot>; tournaments?: Tournament[] };
 
@@ -593,6 +595,27 @@ async function route(req: Request): Promise<Response> {
         await saveDB(db);
         return json({ ok: true });
       }
+      // cầu thủ của đội: chọn từ CLB (playerId) hoặc nhập tên
+      if (tid && sub === 'team' && sid && act === 'player' && !parts[6] && method === 'POST') {
+        const t = find(tid), x = member(t, sid);
+        const club = body.playerId ? db.players.find(p => p.id === body.playerId) : undefined;
+        if (body.playerId && !club) throw bad('Không tìm thấy cầu thủ', 404);
+        const name = club ? club.name : tn(body.name);
+        if (!name) throw bad('Nhập tên cầu thủ');
+        if (club && t.teams.some(y => y.players?.some(p => p.playerId === club.id))) throw bad('Cầu thủ này đã ở một đội trong giải');
+        x.players = x.players || [];
+        if (x.players.length >= 40) throw bad('Tối đa 40 cầu thủ mỗi đội');
+        x.players.push({ id: uid(), name, playerId: club ? club.id : null });
+        await saveDB(db);
+        return json({ ok: true });
+      }
+      if (tid && sub === 'team' && sid && act === 'player' && parts[6] && method === 'DELETE') {
+        const t = find(tid), x = member(t, sid), pid = parts[6];
+        if (t.fixtures.some(f => f.events?.some(e => e.player === pid || e.assist === pid))) throw bad('Cầu thủ đã có số liệu trong trận. Hãy xóa các sự kiện đó trước.');
+        x.players = (x.players || []).filter(p => p.id !== pid);
+        await saveDB(db);
+        return json({ ok: true });
+      }
       if (tid && sub === 'schedule' && method === 'POST') {
         const t = find(tid);
         t.fixtures = makeSchedule(t);
@@ -613,6 +636,16 @@ async function route(req: Request): Promise<Response> {
         };
         f.hs = num(body.hs); f.as = num(body.as);
         f.pen = f.stage === 'ko' && f.hs !== null && f.hs === f.as && (body.pen === 'home' || body.pen === 'away') ? body.pen : null;
+        if (Array.isArray(body.events)) {
+          const known = new Set(t.teams.flatMap(x => (x.players || []).map(p => p.id)));
+          const who = (v: any) => (typeof v === 'string' && known.has(v) ? v : null);
+          f.events = body.events.slice(0, 80).map((e: any): TEvent => {
+            if (!['home', 'away'].includes(e?.side) || !['goal', 'pen', 'og', 'yellow', 'red'].includes(e?.type)) throw bad('Sự kiện không hợp lệ');
+            const player = who(e.player);
+            if (!player && (e.type === 'yellow' || e.type === 'red')) throw bad('Chọn cầu thủ bị thẻ');
+            return { side: e.side, type: e.type, player, assist: e.type === 'goal' && e.assist !== player ? who(e.assist) : null };
+          });
+        }
         await saveDB(db);
         return json({ ok: true });
       }

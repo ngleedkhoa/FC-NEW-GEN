@@ -1,3 +1,4 @@
+import { PlayerStats } from './Tournament';
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Crown } from 'lucide-react';
 import { givenName, inRange, playerRows, type Data, type Row } from '../lib';
@@ -16,7 +17,7 @@ const gkCols: { k: GKey; l: string; dir: 'desc' | 'asc' }[] = [
   { k: 'cs', l: 'Sạch lưới', dir: 'desc' }, { k: 'ga', l: 'Bàn thua', dir: 'asc' }, { k: 'rate', l: 'Tỉ lệ thắng', dir: 'desc' },
 ];
 
-export function Players({ data }: { data: Data }) {
+function ClubPlayers({ data }: { data: Data }) {
   const [part, setPart] = useState<'players' | 'gk'>('players');
   const [view, setView] = useState<'cards' | 'table'>('cards');
   const [type, setType] = useState<'all' | 'keo' | 'noibo'>('all');
@@ -170,6 +171,29 @@ export function Players({ data }: { data: Data }) {
         const r = open ? (rows.find(x => x.p.id === open)) : undefined;
         return r ? <PlayerCard key={r.p.id} row={r} info={infos.get(r.p.id)!} infos={infos} matches={ms} players={data.players} onClose={() => setOpen(null)} /> : null;
       })()}
+    </section>
+  );
+}
+
+/** Bộ lọc Giải Đấu: "Tất cả trận CLB" hoặc số liệu cầu thủ CLB trong một giải */
+export function Players({ data }: { data: Data }) {
+  const [sel, setSel] = useState('');
+  const t = data.tournaments.find(x => x.id === sel);
+  const filter = data.tournaments.length > 0 && (
+    <label className="block mb-4">
+      <span className="label">Giải đấu</span>
+      <select className="field" value={t ? sel : ''} onChange={e => setSel(e.target.value)}>
+        <option value="">Tất cả trận của CLB</option>
+        {data.tournaments.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+      </select>
+    </label>
+  );
+  if (!t) return <>{filter}<ClubPlayers data={data} /></>;
+  return (
+    <section>
+      <PageTitle title="Cầu thủ" />
+      {filter}
+      <div className="space-y-4"><PlayerStats t={t} clubOnly /></div>
     </section>
   );
 }

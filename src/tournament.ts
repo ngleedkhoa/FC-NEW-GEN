@@ -9,8 +9,10 @@ export const FORMATS: { id: Format; label: string; hint: string }[] = [
   { id: 'group_ko', label: 'Bảng + loại trực tiếp', hint: 'Vòng bảng đấu vòng tròn, mỗi bảng 2 đội đi tiếp. Chọn 2, 4 hoặc 8 bảng.' },
 ];
 export const GROUP_NAMES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-export type TTeam = { id: string; name: string; group: string | null; logo: number };
-export type Fixture = { id: string; stage: 'league' | 'group' | 'ko'; group: string | null; round: number; index: number; home: string | null; away: string | null; hs: number | null; as: number | null; pen: 'home' | 'away' | null };
+export type TPlayer = { id: string; name: string; playerId: string | null };
+export type TEvent = { side: 'home' | 'away'; type: 'goal' | 'pen' | 'og' | 'yellow' | 'red'; player: string | null; assist: string | null };
+export type TTeam = { id: string; name: string; group: string | null; logo: number; players?: TPlayer[] };
+export type Fixture = { id: string; stage: 'league' | 'group' | 'ko'; group: string | null; round: number; index: number; home: string | null; away: string | null; hs: number | null; as: number | null; pen: 'home' | 'away' | null; events?: TEvent[] };
 export type Tournament = { id: string; name: string; format: Format; groups: number; teams: TTeam[]; fixtures: Fixture[]; ties: Record<string, string[]>; createdAt: number };
 export type Row = { id: string; pl: number; w: number; d: number; l: number; gf: number; ga: number; gd: number; pts: number; pos: number; tieKey?: string };
 
@@ -133,4 +135,34 @@ export function fixtureHeading(t: Tournament, f: Fixture): string {
   if (f.stage === 'ko') return koName(t, f.round);
   if (f.stage === 'group') return `Bảng ${f.group} · Vòng ${f.round + 1}`;
   return `Vòng ${f.round + 1}`;
+}
+
+export type PlayerStat = { id: string; name: string; teamId: string; playerId: string | null; goals: number; assists: number; yellow: number; red: number };
+/** Số liệu cầu thủ trong giải (phản lưới không tính là bàn thắng của cầu thủ) */
+export function playerStats(t: Tournament): PlayerStat[] {
+  const m = new Map<string, PlayerStat>();
+  for (const team of t.teams) for (const p of team.players || []) m.set(p.id, { id: p.id, name: p.name, teamId: team.id, playerId: p.playerId, goals: 0, assists: 0, yellow: 0, red: 0 });
+  for (const e of t.fixtures.flatMap(f => f.events || [])) {
+    const x = m.get(e.player!);
+    if (x) { if (e.type === 'goal' || e.type === 'pen') x.goals++; else if (e.type === 'yellow') x.yellow++; else if (e.type === 'red') x.red++; }
+    const as = m.get(e.assist!);
+    if (as && e.type === 'goal') as.assists++;
+  }
+  return [...m.values()];
+}
+/** Số liệu cả đội, gồm cả vòng loại trực tiếp (không tính luân lưu vào bàn thắng) */
+export function teamStats(t: Tournament) {
+  const m = new Map(t.teams.map(x => [x.id, { id: x.id, pl: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, yellow: 0, red: 0 }]));
+  for (const f of t.fixtures) {
+    const h = m.get(teamOf(t, f.home)!), a = m.get(teamOf(t, f.away)!);
+    if (!h || !a) continue;
+    for (const e of f.events || []) {
+      const s = e.side === 'home' ? h : a;
+      if (e.type === 'yellow') s.yellow++; else if (e.type === 'red') s.red++;
+    }
+    if (f.hs === null || f.as === null) continue;
+    h.pl++; a.pl++; h.gf += f.hs; h.ga += f.as; a.gf += f.as; a.ga += f.hs;
+    if (f.hs > f.as) { h.w++; a.l++; } else if (f.hs < f.as) { a.w++; h.l++; } else { h.d++; a.d++; }
+  }
+  return [...m.values()].sort((a, b) => (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf);
 }

@@ -297,3 +297,18 @@ body { font-family: var(--font-sans); font-synthesis: none; text-rendering: opti
 .bb-rank.r3 { background: linear-gradient(180deg, #f0b27f, #b86a35); color: #2a1200; border-color: #ffd3ae; }
 .bb-bar { height: .4rem; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
 .bb-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b8860b, #ffe27a); transition: width .8s var(--ease-enter); }
+
+/* ---------- Giao diện phẳng: bỏ nền sao, quầng sáng, bóng phát sáng, nhãn xiên ---------- */
+:root:not([data-theme="gold"]) { --color-line: rgba(255,255,255,.1); --color-mist: #a6a7b5; }
+html, body { background: #0c0d12; }
+.bg-fx { display: none; }
+.panel, .panel-solid, .block3d, .scoreboard { background: #15161d; box-shadow: none; }
+.panel::before, .panel::after, .block3d::before, .block3d::after { display: none; }
+.btn-primary { background: #6a4cf0; border-color: transparent; box-shadow: none; }
+.btn-primary:active, .btn-ghost { box-shadow: none; }
+.btn-ghost { background: rgba(255,255,255,.05); color: #e6e6ee; }
+.score { text-shadow: none; }
+.tag, .tag > span, .h-section::before { transform: none; }
+.h-section::before { display: none; }
+.eyebrow { color: #a6a7b5; }
+.visual > .vis-card { animation: visIn var(--cdur, .75s) var(--ease-enter) var(--cd, 1.2s) backwards; }

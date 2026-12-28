@@ -1,5 +1,5 @@
-import { Fragment, useState } from 'react';
-import { fixtureHeading, FORMATS, GROUP_NAMES, koName, refLabel, standingsOf, stageOrder, teamName, teamOf, winnerOf, type Fixture, type Tournament } from '../tournament';
+import { Fragment, useState, type ReactNode } from 'react';
+import { fixtureHeading, FORMATS, playerStats, teamStats, GROUP_NAMES, koName, refLabel, standingsOf, stageOrder, teamName, teamOf, winnerOf, type Fixture, type Tournament } from '../tournament';
 import { type Data } from '../lib';
 import { Empty, PageTitle, Seg } from './ui';
 
@@ -12,16 +12,18 @@ export function TeamLogo({ t, id, size = 28 }: { t: Tournament; id: string | nul
   return <span style={{ ...box, fontSize: Math.max(9, size * 0.36) }} className="shrink-0 rounded-full bg-violet-500/20 border border-line grid place-items-center font-extrabold text-violet-200" aria-hidden>{ini}</span>;
 }
 
-type View = 'table' | 'bracket' | 'fixtures';
-const VIEW_LABEL: Record<View, string> = { table: 'Bảng xếp hạng', bracket: 'Sơ đồ', fixtures: 'Lịch thi đấu' };
+type View = 'results' | 'table' | 'bracket' | 'fixtures' | 'stats';
+const VIEW_LABEL: Record<View, string> = { table: 'Bảng xếp hạng', bracket: 'Sơ đồ', fixtures: 'Lịch thi đấu', stats: 'Thống kê', results: 'Kết quả' };
 
 export function Tournaments({ data }: { data: Data }) {
   const list = data.tournaments;
   const [sel, setSel] = useState('');
-  const [view, setView] = useState<View>('table');
+  const [view, setView] = useState<View>('results');
   const t = list.find(x => x.id === sel) ?? list[0];
   if (!t) return <section><PageTitle title="Giải đấu" /><Empty>Chưa có giải đấu nào.</Empty></section>;
   const views: View[] = t.format === 'league' ? ['table', 'fixtures'] : t.format === 'knockout' ? ['bracket', 'fixtures'] : ['table', 'bracket', 'fixtures'];
+  views.unshift('results');
+  views.push('stats');
   const v = views.includes(view) ? view : views[0];
   const fmt = FORMATS.find(x => x.id === t.format);
 
@@ -49,11 +51,79 @@ export function Tournaments({ data }: { data: Data }) {
             {v === 'table' && <Tables t={t} />}
             {v === 'bracket' && <Bracket t={t} />}
             {v === 'fixtures' && <Fixtures t={t} />}
+            {v === 'results' && <Fixtures t={t} playedOnly />}
+            {v === 'stats' && <div className="space-y-4"><PlayerStats t={t} /><TeamStats t={t} /></div>}
           </>
         )}
       </div>
     </section>
   );
+}
+
+function StatTable({ title, head, rows, empty }: { title: string; head: string[]; rows: { key: string; name: ReactNode; values: (string | number)[] }[]; empty: string }) {
+  return (
+    <div className="panel overflow-hidden">
+      <div className="px-4 py-3 border-b border-line font-extrabold">{title}</div>
+      {rows.length === 0 ? <p className="px-4 py-6 text-sm text-mist text-center">{empty}</p> : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-xs text-mist bg-black/20 whitespace-nowrap">
+                <th scope="col" className="py-2 pl-3 text-left">{head[0]}</th>
+                {head.slice(1).map(h => <th key={h} scope="col" className="py-2 px-2 text-center">{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(r => (
+                <tr key={r.key} className="border-t border-line/60">
+                  <td className="py-2.5 pl-3 pr-2 whitespace-nowrap">{r.name}</td>
+                  {r.values.map((v, i) => <td key={i} className="px-2 text-center tabular-nums whitespace-nowrap">{v}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Vua phá lưới, vua kiến tạo và bảng số liệu cầu thủ. clubOnly: chỉ cầu thủ của CLB (dùng ở tab Cầu thủ) */
+export function PlayerStats({ t, clubOnly }: { t: Tournament; clubOnly?: boolean }) {
+  const all = playerStats(t).filter(p => !clubOnly || p.playerId);
+  const leader = (label: string, key: 'goals' | 'assists') => {
+    const max = Math.max(0, ...all.map(p => p[key]));
+    const top = max ? all.filter(p => p[key] === max) : [];
+    return (
+      <div className="panel p-4">
+        <div className="text-xs text-mist">{label}</div>
+        <div className="flex items-end justify-between gap-2 mt-1">
+          <div className="font-extrabold min-w-0 break-words">{top.map(p => p.name).join(', ') || '—'}</div>
+          <div className="text-3xl font-extrabold tabular-nums text-violet-200">{max}</div>
+        </div>
+      </div>
+    );
+  };
+  const rows = [...all].sort((a, b) => b.goals - a.goals || b.assists - a.assists || a.name.localeCompare(b.name, 'vi')).map(p => ({
+    key: p.id,
+    name: <div className="flex items-center gap-2 min-w-0"><TeamLogo t={t} id={p.teamId} size={20} /><span className="font-semibold">{p.name}</span></div>,
+    values: [p.goals, p.assists, p.goals + p.assists, p.yellow, p.red],
+  }));
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-2">{leader('Vua phá lưới', 'goals')}{leader('Vua kiến tạo', 'assists')}</div>
+      <StatTable title="Cầu thủ" head={['Tên', 'Bàn', 'KT', 'B+KT', 'Vàng', 'Đỏ']} rows={rows} empty="Chưa có cầu thủ nào trong giải." />
+    </>
+  );
+}
+
+function TeamStats({ t }: { t: Tournament }) {
+  const rows = teamStats(t).map(s => ({
+    key: s.id,
+    name: <div className="flex items-center gap-2 min-w-0"><TeamLogo t={t} id={s.id} size={20} /><span className="font-semibold">{teamName(t, s.id)}</span></div>,
+    values: [s.pl, `${s.w}-${s.d}-${s.l}`, s.gf, s.ga, s.gf > s.ga ? `+${s.gf - s.ga}` : s.gf - s.ga, s.yellow, s.red],
+  }));
+  return <StatTable title="Cả đội" head={['Đội', 'Trận', 'T-H-B', 'Ghi', 'Thủng', 'HS', 'Vàng', 'Đỏ']} rows={rows} empty="Chưa có đội." />;
 }
 
 function Tables({ t }: { t: Tournament }) {
@@ -158,8 +228,9 @@ export function FixtureCard({ t, f, compact }: { t: Tournament; f: Fixture; comp
   );
 }
 
-function Fixtures({ t }: { t: Tournament }) {
-  const fs = [...t.fixtures].sort((a, b) => stageOrder(a) - stageOrder(b) || (a.group ?? '').localeCompare(b.group ?? '') || a.round - b.round || a.index - b.index);
+function Fixtures({ t, playedOnly }: { t: Tournament; playedOnly?: boolean }) {
+  const fs = t.fixtures.filter(f => !playedOnly || (f.hs !== null && f.as !== null)).sort((a, b) => stageOrder(a) - stageOrder(b) || (a.group ?? '').localeCompare(b.group ?? '') || a.round - b.round || a.index - b.index);
+  if (!fs.length) return <Empty>Chưa có trận nào có kết quả.</Empty>;
   let last = '';
   return (
     <div className="space-y-3">
@@ -170,7 +241,7 @@ function Fixtures({ t }: { t: Tournament }) {
         return (
           <Fragment key={f.id}>
             {head && <h3 className="eyebrow pt-3 first:pt-0">{hd}</h3>}
-            <FixtureCard t={t} f={f} />
+            {f.hs !== null && f.as !== null ? <ResultCard t={t} f={f} /> : <FixtureCard t={t} f={f} />}
           </Fragment>
         );
       })}
@@ -198,3 +269,47 @@ function Bracket({ t }: { t: Tournament }) {
   );
 }
 
+
+/** Kết quả trận: cùng kiểu với thẻ trận ở tab Trận Đấu, chạm để xem ghi bàn */
+function ResultCard({ t, f }: { t: Tournament; f: Fixture }) {
+  const [open, setOpen] = useState(false);
+  const ids = [teamOf(t, f.home), teamOf(t, f.away)];
+  const who = (id: string | null) => t.teams.flatMap(x => x.players ?? []).find(p => p.id === id)?.name;
+  const team = (id: string | null) => (
+    <span className="flex flex-col items-center gap-2 text-center min-w-0">
+      <TeamLogo t={t} id={id} size={48} />
+      <span className="font-bold text-sm break-words max-w-full">{teamName(t, id)}</span>
+    </span>
+  );
+  return (
+    <article className="panel overflow-hidden">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="block w-full px-3 sm:px-6 py-4 cursor-pointer">
+        <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+          {team(ids[0])}
+          <span className="score text-4xl whitespace-nowrap">{f.hs} : {f.as}</span>
+          {team(ids[1])}
+        </span>
+        <span className="block mt-3 text-xs text-mist">{f.pen ? `${teamName(t, winnerOf(t, f.id))} thắng luân lưu · ` : ''}{open ? 'Thu gọn' : 'Xem ghi bàn'}</span>
+      </button>
+      {open && (
+        <div className="grid grid-cols-2 gap-3 border-t border-line px-4 py-4 text-sm">
+          {(['home', 'away'] as const).map(side => {
+            const list = (f.events ?? []).filter(e => e.side === side);
+            return (
+              <ul key={side} className="space-y-2 min-w-0">
+                {list.length === 0 && <li className="text-mist">Không có ghi chú</li>}
+                {list.map((e, i) => (
+                  <li key={i} className="break-words">
+                    <span className="font-semibold">{who(e.player) ?? 'Không rõ'}</span>
+                    {e.type === 'pen' ? ' (P)' : e.type === 'og' ? ' (OG)' : e.type === 'yellow' ? ' · thẻ vàng' : e.type === 'red' ? ' · thẻ đỏ' : ''}
+                    {e.assist && <span className="block text-xs text-mist">Kiến tạo: {who(e.assist)}</span>}
+                  </li>
+                ))}
+              </ul>
+            );
+          })}
+        </div>
+      )}
+    </article>
+  );
+}
