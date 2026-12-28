@@ -12,8 +12,8 @@ export function TeamLogo({ t, id, size = 28 }: { t: Tournament; id: string | nul
   return <span style={{ ...box, fontSize: Math.max(9, size * 0.36) }} className="shrink-0 rounded-full bg-violet-500/20 border border-line grid place-items-center font-extrabold text-violet-200" aria-hidden>{ini}</span>;
 }
 
-type View = 'results' | 'table' | 'bracket' | 'fixtures' | 'stats';
-const VIEW_LABEL: Record<View, string> = { table: 'Bảng xếp hạng', bracket: 'Sơ đồ', fixtures: 'Lịch thi đấu', stats: 'Thống kê', results: 'Kết quả' };
+type View = 'results' | 'teams' | 'table' | 'bracket' | 'fixtures' | 'stats';
+const VIEW_LABEL: Record<View, string> = { table: 'Bảng xếp hạng', bracket: 'Sơ đồ', fixtures: 'Lịch thi đấu', stats: 'Thống kê', results: 'Kết quả', teams: 'Đội bóng' };
 
 export function Tournaments({ data }: { data: Data }) {
   const list = data.tournaments;
@@ -23,7 +23,7 @@ export function Tournaments({ data }: { data: Data }) {
   if (!t) return <section><PageTitle title="Giải đấu" /><Empty>Chưa có giải đấu nào.</Empty></section>;
   const views: View[] = t.format === 'league' ? ['table', 'fixtures'] : t.format === 'knockout' ? ['bracket', 'fixtures'] : ['table', 'bracket', 'fixtures'];
   views.unshift('results');
-  views.push('stats');
+  views.push('teams', 'stats');
   const v = views.includes(view) ? view : views[0];
   const fmt = FORMATS.find(x => x.id === t.format);
 
@@ -45,13 +45,14 @@ export function Tournaments({ data }: { data: Data }) {
           <p className="text-xs text-mist mt-3 leading-relaxed">{fmt?.hint}</p>
           <p className="text-xs text-mist mt-2 leading-relaxed">Xếp hạng khi bằng điểm: hiệu số bàn thắng – bàn thua, tổng bàn thắng ghi được, kết quả đối đầu trực tiếp, cuối cùng là đá luân lưu.</p>
         </div>
-        {t.fixtures.length === 0 ? <Empty>Giải chưa có lịch thi đấu.</Empty> : (
+        {t.fixtures.length === 0 ? <><Empty>Giải chưa có lịch thi đấu.</Empty><TeamCards t={t} /></> : (
           <>
             <Seg value={v} onChange={setView} options={views.map(id => ({ id, label: VIEW_LABEL[id] }))} />
             {v === 'table' && <Tables t={t} />}
             {v === 'bracket' && <Bracket t={t} />}
             {v === 'fixtures' && <Fixtures t={t} />}
             {v === 'results' && <Fixtures t={t} playedOnly />}
+            {v === 'teams' && <TeamCards t={t} />}
             {v === 'stats' && <div className="space-y-4"><PlayerStats t={t} /><TeamStats t={t} /></div>}
           </>
         )}
@@ -130,14 +131,14 @@ function Tables({ t }: { t: Tournament }) {
   const groups: (string | null)[] = t.format === 'group_ko' ? GROUP_NAMES.slice(0, t.groups) : [null];
   const qualify = t.format === 'group_ko' ? 2 : 1;
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="mx-auto w-full max-w-5xl space-y-5">
       {groups.map(g => {
         const rows = standingsOf(t, g);
         return (
           <div key={g ?? 'all'} className="panel overflow-hidden">
-            <div className="px-4 py-3 border-b border-line font-extrabold">{g ? `Bảng ${g}` : 'Bảng xếp hạng'}</div>
+            <div className="px-4 py-3 lg:py-4 border-b border-line font-extrabold text-center lg:text-xl">{g ? `Bảng ${g}` : 'Bảng xếp hạng'}</div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm min-w-[400px]">
+              <table className="w-full text-sm lg:text-lg min-w-[400px] lg:[&_td]:py-4 lg:[&_th]:py-3 lg:[&_th]:text-sm lg:[&_th:nth-child(n+3)]:w-20">
                 <thead>
                   <tr className="text-xs text-mist bg-black/20 whitespace-nowrap">
                     <th scope="col" className="py-2 pl-3 text-left w-9">#</th>
@@ -157,7 +158,8 @@ function Tables({ t }: { t: Tournament }) {
                       <td className={`pl-3 py-2.5 font-bold tabular-nums ${r.pos <= qualify ? 'text-emerald-300' : 'text-mist'}`}>{r.pos}</td>
                       <td className="py-2.5 pr-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <TeamLogo t={t} id={r.id} size={24} />
+                          <span className="contents lg:hidden"><TeamLogo t={t} id={r.id} size={24} /></span>
+                          <span className="hidden lg:contents"><TeamLogo t={t} id={r.id} size={40} /></span>
                           <span className="font-semibold truncate">{teamName(t, r.id)}</span>
                           {r.tieKey && <span className="shrink-0 text-[.62rem] px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-200 border border-amber-300/40 whitespace-nowrap">Chờ đá pen</span>}
                         </div>
@@ -311,5 +313,67 @@ function ResultCard({ t, f }: { t: Tournament; f: Fixture }) {
         </div>
       )}
     </article>
+  );
+}
+
+/** Mỗi đội một ô: tuyển thủ kèm bàn thắng, kiến tạo, thẻ; bên dưới là số liệu đội */
+function TeamCards({ t }: { t: Tournament }) {
+  const [open, setOpen] = useState('');
+  const players = playerStats(t), stats = teamStats(t);
+  const teams = [...t.teams].sort((a, b) => (a.group ?? '').localeCompare(b.group ?? ''));
+  if (!teams.length) return <Empty>Chưa có đội nào.</Empty>;
+  const badge = (n: number, label: string, cls: string, mark: ReactNode) => n > 0 && (
+    <span className={`inline-flex items-center gap-1 font-bold ${cls}`} title={label}>{mark}<span className="sr-only">{label}: </span>{n}</span>
+  );
+  const box = (cls: string, text = '') => <span aria-hidden className={`grid place-items-center w-3.5 h-4 rounded-sm text-[.6rem] text-white ${cls}`}>{text}</span>;
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 items-start">
+      {teams.map(team => {
+        const s = stats.find(x => x.id === team.id)!;
+        const pts = standingsOf(t, t.format === 'group_ko' ? team.group : null).find(r => r.id === team.id)?.pts ?? 0;
+        const squad = players.filter(p => p.teamId === team.id);
+        const games = t.fixtures.filter(f => f.hs !== null && f.as !== null && [teamOf(t, f.home), teamOf(t, f.away)].includes(team.id));
+        const cells: [string, string | number, string][] = [
+          ['Tổng trận', s.pl, ''], ['Bàn thắng', s.gf, 'text-emerald-300'], ['TB bàn/trận', (s.pl ? s.gf / s.pl : 0).toFixed(2), 'text-sky-300'],
+          t.format === 'knockout' ? ['Trận thắng', s.w, 'text-emerald-300'] : ['Điểm bảng', `${pts}đ`, 'text-emerald-300'],
+        ];
+        return (
+          <article key={team.id} className="panel p-4 space-y-3 min-w-0">
+            <div className="flex items-center gap-3">
+              <TeamLogo t={t} id={team.id} size={40} />
+              <div className="flex-1 min-w-0">
+                <h3 className="font-extrabold uppercase break-words">{team.name}</h3>
+                {team.group && <p className="text-xs text-mist">Bảng {team.group}</p>}
+              </div>
+              <button type="button" className="btn btn-ghost !px-3" aria-expanded={open === team.id} aria-label={`Các trận của ${team.name}`} onClick={() => setOpen(open === team.id ? '' : team.id)}>{open === team.id ? '⌄' : '›'}</button>
+            </div>
+            <div className="rounded-xl border border-line bg-black/20 p-3">
+              <p className="text-[.68rem] font-bold uppercase text-mist mb-1">Tuyển thủ thi đấu</p>
+              {squad.length === 0 && <p className="text-sm text-mist">Chưa có cầu thủ</p>}
+              <ul>
+                {squad.map(p => (
+                  <li key={p.id} className="flex items-center gap-2 py-1 text-sm">
+                    <span className="flex-1 min-w-0 truncate font-semibold">{p.name}</span>
+                    {badge(p.goals, 'Bàn thắng', 'text-emerald-300', <span aria-hidden>⚽</span>)}
+                    {badge(p.assists, 'Kiến tạo', 'text-emerald-300', box('bg-pink-500', 'A'))}
+                    {badge(p.yellow, 'Thẻ vàng', 'text-amber-300', box('bg-amber-400'))}
+                    {badge(p.red, 'Thẻ đỏ', 'text-rose-300', box('bg-rose-500'))}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <dl className="grid grid-cols-4 gap-2 border-t border-line pt-3 text-center">
+              {cells.map(([label, value, color]) => (
+                <div key={label} className="rounded-lg bg-black/20 py-2">
+                  <dt className="text-[.65rem] text-mist">{label}</dt>
+                  <dd className={`font-extrabold ${color}`}>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {open === team.id && (games.length ? <div className="space-y-2">{games.map(f => <FixtureCard key={f.id} t={t} f={f} compact />)}</div> : <p className="text-sm text-mist text-center">Chưa đá trận nào.</p>)}
+          </article>
+        );
+      })}
+    </div>
   );
 }
